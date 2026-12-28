@@ -94,3 +94,28 @@ for (const guest of [true, false])
       ).toBeVisible();
     },
   );
+test("public Gmail window closes even in an open guest tab", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.VITE_GOOGLE_CLIENT_ID !==
+      "637751142270-81vf7k80surhcgju1jpd3q137ogucnk1.apps.googleusercontent.com",
+    "Only the judging client has an expiry",
+  );
+  await page.clock.setFixedTime(new Date("2026-12-30T00:00:00Z"));
+  await page.addInitScript(() =>
+    sessionStorage.setItem("briefready.workspace", "Test workspace"),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add plugin", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Connect Gmail" }),
+  ).toBeVisible();
+  await page.clock.setFixedTime(new Date("2027-01-01T16:03:00Z"));
+  await expect(
+    page.getByText(/temporary Gmail connection window has ended/),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Connect Gmail" })).toHaveCount(
+    0,
+  );
+});

@@ -3,6 +3,13 @@ import { Mail } from "lucide-react";
 
 // Browser OAuth public identifier only. Never put a client secret in the bundle.
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+// The public judging window ends independently of the scheduled Google Console change.
+const cutoff =
+  clientId ===
+  "637751142270-81vf7k80surhcgju1jpd3q137ogucnk1.apps.googleusercontent.com"
+    ? Date.parse("2027-01-01T16:03:00Z")
+    : Infinity;
+const ended = () => Date.now() >= cutoff;
 export const gmailAvailable = Boolean(clientId);
 const scope = "https://www.googleapis.com/auth/gmail.readonly";
 type Grant = { access_token?: string; scope?: string; expires_in?: number };
@@ -42,6 +49,7 @@ function plain(p: Part): string {
 }
 type Row = { id: string; label: string };
 export function GmailPicker({ append }: { append: (text: string) => void }) {
+  const [closed, setClosed] = useState(ended);
   const [ready, setReady] = useState(!!google()),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
@@ -73,6 +81,12 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
     }
     window.addEventListener("pagehide", leave);
     const timer = setInterval(() => {
+      if (ended()) {
+        leave();
+        setClosed(true);
+        clearInterval(timer);
+        return;
+      }
       if (session.current.token && Date.now() >= session.current.until) {
         leave();
         warn("Gmail access expired. Connect again.");
@@ -108,6 +122,7 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
     document.head.append(script);
   }
   function connect() {
+    if (ended()) return setClosed(true);
     const api = google();
     if (!api) {
       prepare();
@@ -138,7 +153,7 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
           include_granted_scopes: false,
           error_callback: failed,
           callback: (g) => {
-            if (current.controller.signal.aborted) return;
+            if (current.controller.signal.aborted || ended()) return;
             if (
               !g.access_token ||
               !g.scope?.split(" ").includes(scope) ||
@@ -160,7 +175,7 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
   async function load(full: boolean) {
     const current = session.current;
     async function get(path: string) {
-      if (!current.token || current.until <= Date.now())
+      if (ended() || !current.token || current.until <= Date.now())
         throw Error("Connect Gmail again.");
       const res = await fetch(
         "https://gmail.googleapis.com/gmail/v1/users/me/messages" + path,
@@ -236,6 +251,16 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
       if (!current.controller.signal.aborted) wait(false);
     }
   }
+  if (closed)
+    return (
+      <section className="panel">
+        <h2>Gmail</h2>
+        <p>
+          The temporary Gmail connection window has ended. You can still paste
+          selected email text into your request or upload a screenshot.
+        </p>
+      </section>
+    );
   return (
     <section className="panel gmailPicker">
       <h2>
