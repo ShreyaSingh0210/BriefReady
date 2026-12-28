@@ -7,7 +7,7 @@ const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const cutoff =
   clientId ===
   "637751142270-81vf7k80surhcgju1jpd3q137ogucnk1.apps.googleusercontent.com"
-    ? Date.parse("2027-01-01T16:03:00Z")
+    ? Date.parse("2027-01-01T18:56:00Z")
     : Infinity;
 const ended = () => Date.now() >= cutoff;
 export const gmailAvailable = Boolean(clientId);

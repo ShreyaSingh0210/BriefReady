@@ -111,7 +111,7 @@ test("public Gmail window closes even in an open guest tab", async ({
   await expect(
     page.getByRole("button", { name: "Connect Gmail" }),
   ).toBeVisible();
-  await page.clock.setFixedTime(new Date("2027-01-01T16:03:00Z"));
+  await page.clock.setFixedTime(new Date("2027-01-01T18:56:00Z"));
   await expect(
     page.getByText(/temporary Gmail connection window has ended/),
   ).toBeVisible();
