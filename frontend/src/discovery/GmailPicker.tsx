@@ -264,16 +264,19 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
   return (
     <section className="panel gmailPicker">
       <h2>
-        <Mail /> Gmail
+        <Mail /> Connect a Gmail inbox
       </h2>
       {!connected ? (
         <>
           <p>
-            Use your own Google account. BriefReady requests read-only access to
-            your mailbox. Search results show senders and subjects. Only
-            selected emails open for review. No sending or automatic analysis.
-            If you choose AI analysis, reviewed request text goes to Groq or
-            Cloudflare.{" "}
+            Google has not verified BriefReady. If Google shows a warning,
+            choose Back to safety and use Import an email above.
+          </p>
+          <p>
+            BriefReady requests read-only access to your mailbox. Search results
+            show senders and subjects. Only selected emails open for review. No
+            sending or automatic analysis. If you choose AI analysis, reviewed
+            request text goes to Groq or Cloudflare.{" "}
             <a href="/privacy.html" target="_blank" rel="noopener noreferrer">
               Privacy policy
             </a>

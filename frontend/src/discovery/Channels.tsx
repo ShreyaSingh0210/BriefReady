@@ -1,4 +1,5 @@
 import { gmailAvailable, GmailPicker } from "./GmailPicker";
+import { EmailImport } from "./EmailImport";
 import CopyButton from "../components/brief/CopyButton";
 import { useState, useEffect } from "react";
 import { Mail, MessageCircle, Camera, Webhook } from "lucide-react";
@@ -216,6 +217,7 @@ export function Channels({
               Pause all connections
             </button>
           )}
+          {(guest || onMail) && <EmailImport append={(guest || onMail)!} />}
           {gmailAvailable && (guest || onMail) && (
             <GmailPicker append={(guest || onMail)!} />
           )}
