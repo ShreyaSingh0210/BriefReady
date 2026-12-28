@@ -49,10 +49,11 @@ export default function Entry() {
     go(next);
     window.scrollTo(0, 0);
   }
-  function leave() {
+  async function leave() {
     if (!confirm("Log out and clear this tab’s request, reviews and draft?"))
       return;
     try {
+      await api("guest-end", { action: "end" }).catch(() => {});
       sessionStorage.removeItem("briefready.workspace");
       localStorage.removeItem("briefready.workspace");
     } catch {

@@ -1,5 +1,5 @@
 import { CloudOff, Cpu, Moon, Sun } from "lucide-react";
-import { useState, useContext } from "react";
+import { useEffect, useState, useContext } from "react";
 import { useProject } from "../../store/projectStore";
 import { Workspace } from "../../workspace";
 import { LogOut } from "lucide-react";
@@ -10,7 +10,11 @@ const key = "briefready.theme";
 export function initializeTheme() {
   try {
     document.documentElement.dataset.theme =
-      localStorage.getItem(key) === "day" ? "day" : "night";
+      localStorage.getItem(key) === "day" ||
+      (localStorage.getItem(key) === "system" &&
+        matchMedia("(prefers-color-scheme: light)").matches)
+        ? "day"
+        : "night";
   } catch {
     document.documentElement.dataset.theme = "night";
   }
@@ -21,6 +25,19 @@ export default function Navbar() {
   const [day, setDay] = useState(
     document.documentElement.dataset.theme === "day",
   );
+  useEffect(() => {
+    const q = window.matchMedia?.("(prefers-color-scheme: light)");
+    function refresh() {
+      initializeTheme();
+      setDay(document.documentElement.dataset.theme === "day");
+    }
+    q?.addEventListener("change", refresh);
+    window.addEventListener("appearance", refresh);
+    return () => {
+      q?.removeEventListener("change", refresh);
+      window.removeEventListener("appearance", refresh);
+    };
+  }, []);
   const label = day ? "Switch to night mode" : "Switch to day mode";
   function toggle() {
     const theme = day ? "night" : "day";
@@ -28,6 +45,7 @@ export default function Navbar() {
     setDay(!day);
     try {
       localStorage.setItem(key, theme);
+      window.dispatchEvent(new Event("appearance"));
     } catch {
       /* Browser storage may be disabled. The active page keeps the selected theme. */
     }

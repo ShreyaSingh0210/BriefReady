@@ -1,0 +1,12 @@
+# Local walkthrough
+
+1. In backend, install requirements in the project environment, use APP_ENV=development, LLM_MODE=demo, an isolated SQLite database and no mail or provider credentials. Run python -m uvicorn app.main:app --port 8017. In frontend set BRIEFREADY_TEST_API to http://127.0.0.1:8017 and run npm run dev -- --port 5187. Match FRONTEND_ORIGIN to http://localhost:5187 on the backend. The Playwright configuration starts these services for automated tests.
+2. Create a freelancer account. Choose a workspace, enable seven-day history and allow saving reviewed briefs.
+3. Open Conversation Inbox and expand Sandbox. Use fictional data only. Choose the Bean House café example. Simulate, select the message, enter the project and client names and create the project.
+4. Check the source excerpts, private brief, table reservation details and menu updates. Change the introduction and questions, inspect the three designs and use Phone width. Save draft.
+5. Approve draft. The generated link is inactive. Inspect recipient and message. Approve simulated send. No external delivery occurs. Open the resulting private link in another browser context. Request verification and enter SIMULATE for this fictional project only.
+6. Answer the questions and select a favourite, palette, type or layout. Submit. Refresh the freelancer workspace. Inspect Conversations, then Review updated brief in Client questionnaire. Use in business draft, revise and approve the final brief. Save project subsequently replaces the reviewed snapshot. Export the reviewed text before replacing it.
+7. Repeat with the fashion example and a different fictional address. Compare filters, sizing, collection layouts and colour options with the café. Real links require the project email challenge. The sandbox code is never valid on real links.
+8. Run the provider and AI tests described in the report to simulate failed authorization, malformed proposals, provider outage, restricted delivery and uncertain delivery. No credentials are needed. For manual use, choose New project or Message review, then use the same form approvals and copy the approved message yourself.
+
+If an AI request stalls, reopen the project and check progress. A pending job can finish after navigation. Discarding removes its stored result and cannot recall data already sent to a model. Only saved form versions survive closing the browser. A missing or expired link requires a new approval cycle.

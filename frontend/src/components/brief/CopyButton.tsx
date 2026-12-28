@@ -11,6 +11,7 @@ export default function CopyButton({
   return (
     <div className="copy">
       <button
+        type="button"
         onClick={async () => {
           try {
             await copyText(text);

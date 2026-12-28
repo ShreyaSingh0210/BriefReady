@@ -24,6 +24,9 @@ test("galaxy documents orbit and rotate then signup and workspace lead to the cl
   await page.reload();
   await page.getByText("New project", { exact: true }).click();
   await page.getByLabel("Project name").fill("Bake shop");
+  await page
+    .getByLabel("Industry", { exact: true })
+    .fill("Custom cake atelier");
   await page.getByLabel("Client or business name").fill("Cakes");
   await page.getByLabel("Client email").fill(`cakes${Date.now()}@example.com`);
   await page
@@ -34,7 +37,8 @@ test("galaxy documents orbit and rotate then signup and workspace lead to the cl
     "A website for a bakery with cakes",
   );
   await page.getByText("Client questionnaire", { exact: false }).click();
-  await page.getByText("Create private link").click();
+  for (const name of ["Save draft", "Approve draft", "Approve manual sharing"])
+    await page.getByRole("button", { name, exact: true }).click();
   const url = await page.getByLabel("Private link").inputValue();
   const client = await page.context().browser()!.newPage();
   await client.goto(url);

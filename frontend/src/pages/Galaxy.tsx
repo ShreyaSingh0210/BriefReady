@@ -3,8 +3,10 @@ import { useLayoutEffect, useRef } from "react";
 const orbitSeconds = 3.65;
 const gatherSeconds = 1.55;
 const stagger = 0.048;
-const slideStart = orbitSeconds + gatherSeconds + 11 * stagger + 0.14;
-export const introSeconds = slideStart + 1.38;
+const stackedAt = orbitSeconds + gatherSeconds + 11 * stagger;
+const slideStart = stackedAt + 0.65;
+const revealAt = slideStart + 1.15;
+export const introSeconds = revealAt + 1.08;
 
 const titles = [
   "Research",
@@ -176,15 +178,23 @@ export default function Galaxy({ done }: { done: boolean }) {
     const start = performance.now();
     function draw(now: number) {
       const t = done ? introSeconds : (now - start) / 1000;
-      const slide = smooth((t - slideStart) / 1.26);
+      const slide = smooth((t - slideStart) / (revealAt - slideStart));
       const portrait = h >= w;
-      const x = portrait ? 0 : w * 0.225 * slide;
-      const y = portrait ? -h * 0.207 * slide : 0;
-      sky.style.transform =
-        "translate(-50%,-50%) translate(" + x + "px," + y + "px)";
+      const x = w * (portrait ? 0.252 : 0.258) * slide;
+      const y = portrait ? -h * 0.215 * slide : 0;
+      const phaseName =
+        t < stackedAt
+          ? "orbit"
+          : t < slideStart
+            ? "stacked"
+            : t < revealAt
+              ? "slide"
+              : "reveal";
+      if (el.dataset.phase !== phaseName) el.dataset.phase = phaseName;
+      sky.style.opacity = String(0.97 - 0.63 * slide);
       const size = portrait
-        ? Math.min(w * 0.39, h * 0.26)
-        : Math.min(w * 0.18, h * 0.39);
+        ? Math.min(w * (0.41 - 0.093 * slide), h * 0.242)
+        : Math.min(w * 0.184, h * 0.39);
       pages.forEach((page, i) => {
         const j = i - (pages.length - 1);
         const gather = smooth((t - orbitSeconds - i * stagger) / gatherSeconds);
@@ -192,12 +202,12 @@ export default function Galaxy({ done }: { done: boolean }) {
         const theta = (i * Math.PI) / 6 + 1.75 * t + 0.08 * t * t;
         const depth = Math.sin(theta);
         const r =
-          (0.78 + (0.22 * (i % 3)) / 2) * (1 + 0.28 * (1 - smooth(t / 0.68)));
-        const dx = Math.cos(theta) * w * 0.416 * r;
-        const dy = depth * h * 0.35 * r - dx * 0.12 * Math.min(1, h / w);
-        const fan = j * 0.19;
-        const px = x + dx * orbit + fan * size * 0.095 * gather;
-        const py = y + dy * orbit - j * size * 0.006 * gather;
+          (0.78 + (0.22 * (i % 3)) / 2) * (1 + 0.055 * (1 - smooth(t / 0.68)));
+        const dx = Math.cos(theta) * w * 0.367 * r;
+        const dy = depth * h * 0.306 * r - dx * 0.205 * Math.min(1, h / w);
+        const layer = j + (pages.length - 1) / 2;
+        const px = x + dx * orbit + layer * size * 0.006 * gather;
+        const py = y + dy * orbit - layer * size * 0.009 * gather;
         const phase = Math.min(
           1,
           t / (orbitSeconds + gatherSeconds + i * stagger),
@@ -209,11 +219,12 @@ export default function Galaxy({ done }: { done: boolean }) {
         const twist =
           spin +
           (Math.sin(theta + i) * 24 + Math.cos(theta) * 12) * orbit +
-          (7 + fan * 11) * gather;
+          (slide * 7 + layer * 0.21) * gather;
         const yaw =
           orbit * (Math.cos(theta) * 58 + Math.sin(i + t * 2) * 13) -
-          9 * gather;
-        const pitch = orbit * Math.sin(theta * 2 + i) * 35 + 3 * gather;
+          (4 + 10 * slide) * gather;
+        const pitch =
+          orbit * Math.sin(theta * 2 + i) * 35 + (10 - 5 * slide) * gather;
         const scale = (0.42 + 0.185 * depth + 0.035 * (i % 2)) * orbit + gather;
         page.style.zIndex = String(
           Math.round(100 * (1 + depth) * orbit + gather * (220 + i)),

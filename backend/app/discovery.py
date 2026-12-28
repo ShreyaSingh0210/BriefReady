@@ -4,6 +4,8 @@ import re
 from collections import Counter
 from math import log, sqrt
 
+from app.design import design_mode
+
 # Profile vocabulary, decision, choices, positive follow-ups, example product
 profiles = {
     "Bakery": (
@@ -109,7 +111,11 @@ def classify(text):
 
 
 def questionnaire(industry, text):
-    _, gate, follow, product = profiles[industry]
+    _, gate, follow, product = profiles.get(industry, profiles["General business"])
+    web = design_mode(text) == "website"
+    if not web:
+        gate = "Do you have existing brand guidelines?"
+        follow = "Which colours or typefaces must stay?|Which assets can you share?"
     questions = []
 
     def add(key, label, choices="", condition=""):
@@ -140,10 +146,14 @@ def questionnaire(industry, text):
         "What visual direction suits your brand?",
         "Editorial|Catalogue|Studio|Use our existing brand",
     )
-    known = industry == "Bakery" and re.search(
-        r"\b(?:we (?:offer|accept|make)|we (?:do not|don't) (?:offer|accept|make)) custom cake",
-        text,
-        re.IGNORECASE,
+    known = (
+        web
+        and industry == "Bakery"
+        and re.search(
+            r"\b(?:we (?:offer|accept|make)|we (?:do not|don't) (?:offer|accept|make)) custom cake",
+            text,
+            re.IGNORECASE,
+        )
     )
     if not known:
         add("gate", gate, "Yes|No")
@@ -169,6 +179,15 @@ def questionnaire(industry, text):
         "Our team|Freelancer|Shared",
     )
     add("success", "What must work before you sign off?")
+    if not web:
+        for q in questions:
+            if q["id"] == "goal":
+                q.update(
+                    label="What should this project achieve for your business?",
+                    options=[],
+                )
+            if q["id"] == "offer":
+                q.update(label="Where will the finished design be used?")
     return {
         "questions": questions,
         "styles": sorted(styles, key=scores(text, styles).get, reverse=True),

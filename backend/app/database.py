@@ -137,3 +137,69 @@ def engine():
 
         meta.create_all(db)
     return db
+
+
+# One record per account/channel, with sealed credentials and sync checkpoint.
+connections = Table(
+    "integrations",
+    meta,
+    key(),
+    owner(),
+    C("channel", S(20)),
+    C("remote", S(80), unique=True),
+    C("secret", Text),
+    C("state", S(40)),
+    C("last", I),
+    C("due", I),
+    C("config", Text),
+)
+inbound = Table(
+    "incoming_messages",
+    meta,
+    key(),
+    owner(),
+    C("channel", S(20)),
+    C("thread", S(80), index=True),
+    C("received", I),
+    C("body", Text),
+    C("status", S(40)),
+    C("related", S(80), FK("projects.id", ondelete="CASCADE")),
+    expires(),
+)
+forms = Table(
+    "studio_versions",
+    meta,
+    key(),
+    owner(),
+    project(),
+    C("created", I),
+    C("state", S(40)),
+    C("body", Text),
+    C("approved", I),
+    C("sent", I),
+    C("delivery", Text),
+    C("expiry", I),
+)
+audit = Table(
+    "studio_events",
+    meta,
+    key(),
+    owner(),
+    project(),
+    C("created", I),
+    C("event", S(100)),
+)
+jobs = Table(
+    "studio_jobs",
+    meta,
+    key(),
+    owner(),
+    project(),
+    C("task", S(20)),
+    C("state", S(20)),
+    C("queued", I),
+    C("payload", Text),
+    C("result", Text),
+    expires(),
+)
+automation_tables = (connections, inbound, forms, audit, jobs)

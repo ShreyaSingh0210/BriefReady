@@ -311,3 +311,91 @@ main.hub:not(.desk main) {
     padding: 12px;
   }
 }
+
+.studio fieldset > label,
+.studio .panel > label {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+.studio fieldset > label:has(input[type="checkbox"]),
+.studio .panel > label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+.studio .panel,
+.studio details,
+.studio li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio .concepts,
+.hub .concepts {
+  align-items: start;
+}
+.hub button.mock {
+  min-height: fit-content;
+  aspect-ratio: auto;
+  overflow-wrap: anywhere;
+}
+.hub button.mock .motif {
+  min-height: clamp(64px, 32cqw, 240px);
+}
+.hub button.mock.Studio {
+  min-height: 245px;
+}
+.hub button.mock.Studio .motif {
+  opacity: 0.24;
+}
+.mock .motif[data-kind="Fashion"] i {
+  background: linear-gradient(
+    112deg,
+    #54273e,
+    #f4adad 26%,
+    #9a4a61 46%,
+    #fbd8c7 76%,
+    #8b4059
+  );
+}
+.mock .motif[data-kind="Fashion"] i:nth-child(2) {
+  background: linear-gradient(60deg, #b3ac9d, #fff3e3, #dfc6aa);
+  color: #35282c;
+}
+.mock .motif[data-kind="Restaurant"] i {
+  background: radial-gradient(
+    ellipse at 45% 50%,
+    #ffe9c0 12%,
+    #bc7844 14%,
+    #683b23 29%,
+    #f3d7a3 30%,
+    #fff3cf 36%,
+    #935929 38%,
+    #764122 41%,
+    #c89569
+  );
+}
+.mock .motif[data-kind="Restaurant"] i:nth-child(2) {
+  background: #463d2c;
+  color: #ffe8bd;
+}
+.hub button.mock.Catalogue .motif i {
+  border-radius: 0;
+}
+.hub button.mock.Editorial {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+}
+.mock.Editorial span:first-child {
+  grid-column: 1/-1;
+}
+.mock.Editorial .motif {
+  grid-column: 2;
+  grid-row: 2/4;
+}
+.mock.Editorial .motif i:first-child {
+  display: none;
+}
+.hub button.mock.Editorial strong {
+  font-size: 8cqw;
+}

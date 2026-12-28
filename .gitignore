@@ -22,3 +22,4 @@ playwright-report/
 *.sqlite*
 *.db
 *.db-*
+frontend/test-results-ux/

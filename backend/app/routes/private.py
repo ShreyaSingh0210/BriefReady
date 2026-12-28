@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import secrets
 import smtplib
 import ssl
@@ -22,8 +23,13 @@ from sqlalchemy import delete, insert, select, update
 from app.config import settings
 from app.database import (
     accounts,
+    audit,
     codes,
+    connections,
     engine,
+    forms,
+    inbound,
+    jobs,
     links,
     local,
     messages,
@@ -32,7 +38,9 @@ from app.database import (
     projects,
     sessions,
 )
-from app.discovery import classify, follow_up, profiles, questionnaire, styles
+from app.design import design_mode, valid_sector
+from app.discovery import classify, follow_up, profiles, questionnaire
+from app.intake import project_concepts
 from app.services.inference import Failure
 
 
@@ -103,6 +111,14 @@ def read(data):
 
 
 def purge(db):
+    db.execute(
+        delete(accounts).where(
+            accounts.c.id.like("guest:%"),
+            accounts.c.id.in_(
+                select(sessions.c.owner).where(sessions.c.expires <= now())
+            ),
+        )
+    )
     expired = select(messages.c.project).where(
         messages.c.expires <= now(), messages.c.temporary.is_(False)
     )
@@ -111,7 +127,8 @@ def purge(db):
         .where(projects.c.id.in_(expired))
         .values(snapshot=None, version=projects.c.version + 1)
     )
-    for table in (codes, sessions, messages, preferences):
+    db.execute(delete(jobs).where(jobs.c.project.in_(expired)))
+    for table in (codes, sessions, messages, preferences, inbound, jobs):
         db.execute(delete(table).where(table.c.expires <= now()))
     db.execute(delete(links).where(links.c.expires <= now()))
 
@@ -226,16 +243,20 @@ def deliver(address, code):
 
 
 def throttle(key, limit):
-    key = digest("limit:" + key)
     with engine().begin() as db:
-        db.execute(delete(codes).where(codes.c.expires <= now()))
-        updated = db.execute(
-            update(codes).where(codes.c.id == key).values(attempts=codes.c.attempts + 1)
-        )
-        if not updated.rowcount:
-            db.execute(insert(codes).values(id=key, attempts=1, expires=now() + 600))
-        elif row(db, codes, codes.c.id == key).attempts > limit:
-            fail("Too many attempts. Try later.", 429)
+        throttle_in(db, key, limit)
+
+
+def throttle_in(db, key, limit):
+    key = digest("limit:" + key)
+    db.execute(delete(codes).where(codes.c.expires <= now()))
+    updated = db.execute(
+        update(codes).where(codes.c.id == key).values(attempts=codes.c.attempts + 1)
+    )
+    if not updated.rowcount:
+        db.execute(insert(codes).values(id=key, attempts=1, expires=now() + 600))
+    elif row(db, codes, codes.c.id == key).attempts > limit:
+        fail("Too many attempts. Try later.", 429)
 
 
 def challenge(address, purpose):
@@ -403,8 +424,8 @@ class Action(Input):
         "deleteAccount",
         "create",
         "save",
+        "finalize",
         "delete",
-        "invite",
         "revoke",
         "clear",
         "remove",
@@ -417,12 +438,13 @@ class Action(Input):
     title: str = Field("", max_length=100)
     client: str = Field("", max_length=100)
     email: EmailStr | None = None
-    industry: str = ""
+    industry: str = Field(default="", max_length=60)
     text: str = Field("", max_length=5000)
     intro: str = Field("", max_length=600)
     extra: list[str] = Field(default_factory=list, max_length=8)
     version: int = 0
     snapshot: dict | None = None
+    reviewed: list[str] = Field(default_factory=list, max_length=500)
     days: Literal[0, 7, 30, 90] = 0
     hours: int = Field(48, ge=1, le=720)
     briefs: bool = False
@@ -442,6 +464,30 @@ def overview(db, u):
     items = []
     for p in rows(db, projects, projects.c.owner == u.id):
         l = row(db, links, links.c.project == p.id)
+        latest = (
+            db.execute(
+                select(forms)
+                .where(forms.c.project == p.id)
+                .order_by(forms.c.created.desc())
+                .limit(1)
+            )
+            .mappings()
+            .first()
+        )
+        source = db.execute(
+            select(inbound.c.channel)
+            .where(inbound.c.related == p.id)
+            .order_by(inbound.c.received)
+            .limit(1)
+        ).scalar()
+        status = latest.state if latest else l.state if l else "Draft"
+        if (
+            latest
+            and latest.expiry
+            and latest.expiry <= now()
+            and status not in ("Submitted", "Revoked")
+        ):
+            status = "Expired"
         chats = [
             {
                 "id": m.id,
@@ -462,7 +508,16 @@ def overview(db, u):
                 "version": p.version,
                 "text": read(p.request),
                 "snapshot": read(p.snapshot),
-                "updated": p.updated,
+                "updated": max(
+                    p.updated,
+                    latest.created if latest else 0,
+                    latest.approved or 0 if latest else 0,
+                    latest.sent or 0 if latest else 0,
+                ),
+                "stage": status,
+                "formVersion": latest.id if latest else "",
+                "channel": source
+                or ("Imported" if p.id.startswith(("in_", "sim_")) else "Manual"),
                 "state": l.state if l else "Draft",
                 "expiry": l.expires if l else None,
                 "conversations": sorted(chats, key=lambda m: -m["created"]),
@@ -515,6 +570,12 @@ def workspace(b: Action, req: Request, res: Response):
                     designs=b.designs,
                 )
             )
+            if not b.days:
+                db.execute(delete(connections).where(connections.c.owner == u.id))
+                db.execute(delete(inbound).where(inbound.c.owner == u.id))
+            if (u.days, u.designs) != (b.days, b.designs):
+                db.execute(delete(jobs).where(jobs.c.owner == u.id))
+                db.execute(delete(forms).where(forms.c.owner == u.id))
             if (u.days, u.designs) != (b.days, b.designs):
                 db.execute(
                     delete(links).where(
@@ -531,10 +592,13 @@ def workspace(b: Action, req: Request, res: Response):
                 or not b.text.strip()
             ):
                 fail("Complete the project details.", 400)
-            industry = b.industry or classify(b.text)
-            if industry not in profiles:
-                fail()
-            id = uid()
+            industry = b.industry.strip() or classify(b.text)
+            if not valid_sector(industry):
+                fail(
+                    "Enter a public industry name without links or contact details.",
+                    400,
+                )
+            id = "manual_" + uid()
             db.execute(
                 insert(projects).values(
                     id=id,
@@ -550,17 +614,58 @@ def workspace(b: Action, req: Request, res: Response):
             )
             return {"id": id}
         elif b.action == "clear":
+            db.execute(delete(forms).where(forms.c.owner == u.id))
+            db.execute(
+                delete(links).where(
+                    links.c.project.in_(
+                        select(projects.c.id).where(projects.c.owner == u.id)
+                    )
+                )
+            )
+            db.execute(delete(inbound).where(inbound.c.owner == u.id))
             for p in rows(db, projects, projects.c.owner == u.id):
                 erase(db, p.id)
         else:
             p = owned(db, u, b.id)
             if b.action == "delete":
                 db.execute(delete(projects).where(projects.c.id == p.id))
-            if b.action == "save":
+            if b.action in ("save", "finalize"):
                 if not u.briefs:
                     fail("Enable brief storage in Settings first.")
                 if p.version != b.version:
                     fail("Project changed. Reopen before saving.", 409)
+                if b.snapshot is not None:
+                    b.snapshot.pop("approvedAt", None)
+                if b.action == "finalize":
+                    retained = set(
+                        db.scalars(
+                            select(messages.c.id).where(
+                                messages.c.project == p.id,
+                                messages.c.temporary.is_(False),
+                                messages.c.expires > now(),
+                            )
+                        )
+                    )
+                    if (
+                        not b.snapshot
+                        or not str(b.snapshot.get("business", "")).strip()
+                        or not retained
+                        or set(b.reviewed) != retained
+                    ):
+                        fail(
+                            "Refresh and review the retained client answers before approval.",
+                            409,
+                        )
+                    b.snapshot["approvedAt"] = now()
+                    db.execute(
+                        insert(audit).values(
+                            id=uid(),
+                            owner=u.id,
+                            project=p.id,
+                            created=now(),
+                            event="Final brief approved",
+                        )
+                    )
                 db.execute(
                     update(projects)
                     .where(projects.c.id == p.id)
@@ -568,10 +673,13 @@ def workspace(b: Action, req: Request, res: Response):
                         snapshot=seal(b.snapshot), version=p.version + 1, updated=now()
                     )
                 )
-            if b.action in ("preview", "invite"):
-                industry = b.industry or p.industry
-                if industry not in profiles:
-                    fail()
+            if b.action == "preview":
+                industry = b.industry.strip() or p.industry
+                if not valid_sector(industry):
+                    fail(
+                        "Enter a public industry name without links or contact details.",
+                        400,
+                    )
                 questions = questionnaire(industry, read(p.request))
                 history = rows(
                     db,
@@ -585,6 +693,10 @@ def workspace(b: Action, req: Request, res: Response):
                 )
                 form = dict(
                     **questions,
+                    designMode=design_mode(read(p.request)),
+                    concepts=project_concepts(
+                        industry, questions["product"], read(p.request), p.client
+                    ),
                     title=p.title,
                     client=p.client,
                     intro=b.intro,
@@ -593,27 +705,11 @@ def workspace(b: Action, req: Request, res: Response):
                     designs=u.designs and not b.strict,
                     strict=b.strict,
                 )
-                if b.action == "preview":
-                    return form
-                db.execute(delete(links).where(links.c.project == p.id))
-                token = uid()
-                db.execute(
-                    insert(links).values(
-                        id=uid(),
-                        project=p.id,
-                        token=digest(token),
-                        expires=now() + 3600 * b.hours,
-                        state="Issued",
-                        form=seal(form),
-                    )
-                )
-                db.execute(
-                    update(projects)
-                    .where(projects.c.id == p.id)
-                    .values(industry=industry, updated=now())
-                )
-                return {"token": token}
+                return form
             if b.action == "revoke":
+                db.execute(
+                    update(forms).where(forms.c.project == p.id).values(state="Revoked")
+                )
                 db.execute(delete(links).where(links.c.project == p.id))
             if b.action == "forgetDesigns":
                 db.execute(delete(preferences).where(preferences.c.project == p.id))
@@ -635,6 +731,7 @@ def erase(db, pid, mid=None, collect=False):
         if not record:
             fail()
         return read(record)
+    db.execute(delete(jobs).where(jobs.c.project == pid))
     db.execute(delete(messages).where(where))
     db.execute(
         update(projects)
@@ -661,7 +758,7 @@ def invitation(db, token):
             .where(
                 links.c.token == digest(token),
                 links.c.expires > now(),
-                links.c.state != "Submitted",
+                links.c.state.in_(["Issued", "Verified"]),
             )
             .with_for_update()
         )
@@ -674,18 +771,34 @@ def invitation(db, token):
 
 
 @router.post("/client")
-def client(b: Client):
+def client(b: Client, request: Request):
+    throttle("portal:" + (request.client.host if request.client else "unknown"), 120)
     purpose = "client:" + digest(b.token)
     if b.action == "challenge":
         with engine().begin() as db:
             l = invitation(db, b.token)
             address = row(db, projects, projects.c.id == l.project).email
+            if read(l.form).get("sandbox"):
+                return {
+                    "notice": "Sandbox only. Enter SIMULATE to preview this fictional project."
+                }
         return challenge(address, purpose)
     if b.action == "verify":
-        verify(purpose, b.code)
+        with engine().begin() as db:
+            test = read(invitation(db, b.token).form).get("sandbox")
+        if test:
+            if b.code != "SIMULATE":
+                fail("Invalid sandbox code.", 400)
+        else:
+            verify(purpose, b.code)
     with engine().begin() as db:
         l = invitation(db, b.token)
         form = read(l.form)
+        if "designMode" not in form:
+            source = db.scalar(
+                select(projects.c.request).where(projects.c.id == l.project)
+            )
+            form["designMode"] = design_mode(read(source)) if source else "theme"
         if b.action == "verify":
             grant = uid()
             db.execute(
@@ -707,11 +820,43 @@ def client(b: Client):
             if not q["when"] or b.answers.get("gate") == "Yes"
         ]
         if set(b.answers) != {q["id"] for q in qs} or any(
-            not a.strip() for a in b.answers.values()
+            not b.answers[q["id"]].strip() for q in qs if q.get("required", True)
         ):
             fail("Review the questions again.", 400)
+        import math
+        from datetime import date
+
+        for q in qs:
+            value = b.answers[q["id"]].strip()
+            if not value:
+                continue
+            kind = q.get("kind", "text")
+            valid = True
+            if kind in ("single", "select", "yesno"):
+                valid = value in (["Yes", "No"] if kind == "yesno" else q["options"])
+            elif kind == "multi":
+                valid = all(x in q["options"] for x in value.split(" | "))
+            elif kind in ("number", "date"):
+                try:
+                    valid = (
+                        bool(date.fromisoformat(value))
+                        if kind == "date"
+                        else math.isfinite(float(value))
+                    )
+                except ValueError:
+                    valid = False
+            elif kind == "color":
+                valid = bool(re.fullmatch(r"#[a-fA-F0-9]{6}", value))
+            if not valid:
+                fail("Check the answer type and options.", 400)
         if any(
-            k not in ("Layout", "Palette", "Typography", "Favourite") or v not in styles
+            k
+            not in (
+                ("Layout", "Palette", "Typography", "Favourite", "Navigation")
+                if form["designMode"] == "website"
+                else ("Palette", "Typography", "Favourite", "Mood", "Motif")
+            )
+            or v not in form["styles"]
             for k, v in b.choices.items()
         ):
             fail()
@@ -726,9 +871,28 @@ def client(b: Client):
         )
         if not claimed.rowcount:
             fail()
+        db.execute(update(forms).where(forms.c.id == l.id).values(state="Submitted"))
+        db.execute(
+            insert(audit).values(
+                id=uid(),
+                owner=row(db, projects, projects.c.id == l.project).owner,
+                project=l.project,
+                created=now(),
+                event="Client submitted answers",
+            )
+        )
         body = {
+            "version": l.id,
+            "designMode": form["designMode"],
+            "concepts": [
+                c for c in form.get("concepts", []) if c["style"] in b.choices.values()
+            ],
             "turns": [
-                {"id": q["id"], "question": q["label"], "answer": b.answers[q["id"]]}
+                {
+                    "id": q["id"],
+                    "question": q["label"],
+                    "answer": b.answers[q["id"]].strip() or "Skip",
+                }
                 for q in qs
             ],
             "choices": b.choices,

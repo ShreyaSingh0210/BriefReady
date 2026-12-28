@@ -14,6 +14,17 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
     plugins: [react(), tailwindcss()],
+    // Tesseract resolves the language filename relative to langPath.
+    build: {
+      rollupOptions: {
+        output: {
+          assetFileNames: (asset) =>
+            asset.names.includes("eng.traineddata.gz")
+              ? "assets/ocr-[hash]/[name][extname]"
+              : "assets/[name]-[hash][extname]",
+        },
+      },
+    },
     server: {
       strictPort: true,
       proxy: {

@@ -1,3 +1,4 @@
+import type { Concept } from "../discovery/service";
 import type {
   Health,
   Request,
@@ -156,4 +157,23 @@ export async function applyUpdates(project: Project, approvedIds: string[]) {
   ).data;
   checkApply(project, data, approvedIds);
   return data;
+}
+
+export type GuestPreview = {
+  industry: string;
+  designMode: "theme" | "website";
+  concepts: Concept[];
+};
+export async function guestDesigns(
+  client_request: string,
+  industry: string,
+  consent = false,
+) {
+  return (
+    await call<GuestPreview>("/guest/designs", {
+      client_request,
+      industry,
+      consent,
+    })
+  ).data;
 }

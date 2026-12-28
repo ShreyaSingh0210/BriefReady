@@ -134,7 +134,7 @@ export default function RequestInput() {
         <div id="notice">
           <Info />
           {server?.mode === "demo"
-            ? "Demo accepts only the sample. The server receives your text. No model call is made."
+            ? "Demo analysis accepts only the sample. Preview designs with any request below. The server receives your text without calling a model."
             : server
               ? "Analysis sends this text to the configured inference service through the backend. Remove sensitive details. Analysis can take several minutes."
               : "Waiting for the backend."}

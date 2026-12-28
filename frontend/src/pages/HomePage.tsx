@@ -1,3 +1,5 @@
+import GuestPlugins from "../discovery/GuestPlugins";
+import GuestDesigns from "../discovery/GuestDesigns";
 import BriefIllustration from "../components/layout/BriefIllustration";
 import { InfoDialog } from "../components/common/Controls";
 import { ShieldCheck } from "lucide-react";
@@ -41,6 +43,7 @@ export default function HomePage({
             </div>
           )}
           <RequestInput />
+          {!embedded && <GuestPlugins/>}
         </>
       ) : (
         <>
@@ -117,6 +120,7 @@ export default function HomePage({
           )}
         </>
       )}
+      {!embedded && <GuestDesigns />}
       <footer>
         Refreshing clears unsaved changes.
         <InfoDialog

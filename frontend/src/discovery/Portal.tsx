@@ -1,125 +1,17 @@
 import { useState } from "react";
 import Logo from "../components/layout/Logo";
 import { api, describe, type Form } from "./service";
-import {
-  CakeSlice,
-  Utensils,
-  Shirt,
-  GraduationCap,
-  House,
-  Camera,
-  Building2,
-  HeartPulse,
-  Scissors,
-  Store,
-} from "lucide-react";
-const industries: Record<string, [typeof Store, string, string, string]> = {
-  Bakery: [CakeSlice, "Flavours", "Custom orders", "Order a cake"],
-  Restaurant: [Utensils, "Menu", "Our kitchen", "Plan a visit"],
-  Fashion: [Shirt, "Collections", "Size guide", "Shop the edit"],
-  Education: [GraduationCap, "Courses", "Admissions", "Find a course"],
-  "Real estate": [House, "Properties", "Agents", "View listings"],
-  Photography: [Camera, "Galleries", "About", "View portfolio"],
-  Architecture: [Building2, "Projects", "Practice", "Explore projects"],
-  Healthcare: [HeartPulse, "Services", "Team", "Contact the clinic"],
-  Salon: [Scissors, "Treatments", "Stylists", "Explore services"],
-  "General business": [Store, "Services", "About", "Get in touch"],
-};
-export function Concepts({
-  form,
-  choices,
-  change,
+import { Showcase as Concepts } from "./Showcase";
+import { Answer } from "./Fields";
+export { Concepts };
+export default function Portal({
+  token = "",
+  preview,
 }: {
-  form: Form;
-  choices: Record<string, string>;
-  change?: (v: Record<string, string>) => void;
+  token?: string;
+  preview?: Form;
 }) {
-  const [large, expand] = useState(""),
-    [hide, skip] = useState<string[]>([]);
-  const [Icon, first, second, cta] =
-    industries[form.industry] || industries["General business"];
-  return (
-    <>
-      <div className="concepts">
-        {form.styles
-          .filter((s) => !hide.includes(s))
-          .map((style) => (
-            <div key={style} className={large === style ? "enlarged" : ""}>
-              <button
-                className={"mock " + style}
-                onClick={() => expand(large === style ? "" : style)}
-                aria-label={"Enlarge " + style}
-                aria-pressed={large === style}
-              >
-                <span>
-                  {form.client}　 ·　 {first}　 {second}
-                </span>
-                <strong>{form.product}</strong>
-                <div className="motif">
-                  <i />
-                  <i>
-                    <Icon aria-hidden="true" />
-                  </i>
-                  <i />
-                </div>
-                <span>{cta} →</span>
-              </button>
-              <h3>{style}</h3>
-              <p>
-                {
-                  [
-                    "Serif · spacious gallery · warm neutrals",
-                    "Compact grid · bold sans · citrus",
-                    "Large type · direct inquiry · dark",
-                  ][["Editorial", "Catalogue", "Studio"].indexOf(style)]
-                }
-              </p>
-              {change && (
-                <div className="actions">
-                  {["Favourite", "Palette", "Typography", "Layout"].map(
-                    (key) => (
-                      <button
-                        key={key}
-                        aria-pressed={choices[key] === style}
-                        onClick={() => {
-                          const next = { ...choices };
-                          if (next[key] === style) delete next[key];
-                          else next[key] = style;
-                          change(next);
-                        }}
-                      >
-                        {choices[key] === style ? "✓ " : ""}
-                        {key}
-                      </button>
-                    ),
-                  )}
-                  <button
-                    onClick={() => {
-                      skip([...hide, style]);
-                      change(
-                        Object.fromEntries(
-                          Object.entries(choices).filter(
-                            ([, v]) => v !== style,
-                          ),
-                        ),
-                      );
-                    }}
-                  >
-                    Dislike
-                  </button>
-                </div>
-              )}
-            </div>
-          ))}
-      </div>
-      {hide.length > 0 && (
-        <button onClick={() => skip([])}>Restore hidden designs</button>
-      )}
-    </>
-  );
-}
-export default function Portal({ token }: { token: string }) {
-  const [form, set] = useState<Form>(),
+  const [form, set] = useState<Form | undefined>(preview),
     [grant, authorize] = useState(""),
     [notice, show] = useState(""),
     [error, warn] = useState(""),
@@ -130,6 +22,7 @@ export default function Portal({ token }: { token: string }) {
     [feedback, write] = useState(""),
     [round, go] = useState(0),
     [done, finish] = useState(false);
+  const [none, decline] = useState(false);
   const qs =
     form?.questions.filter((q) => !q.when || answers.gate === "Yes") || [];
   const initial = qs
@@ -153,13 +46,14 @@ export default function Portal({ token }: { token: string }) {
     turns: qs.map((q) => ({
       id: q.id,
       question: q.label,
-      answer: answers[q.id],
+      answer: answers[q.id] || "Skip",
     })),
     choices,
-    feedback,
+    feedback:
+      (none ? "None of these designs match what I want. " : "") + feedback,
   };
   async function send(action: string) {
-    if (busy) return;
+    if (busy || preview) return;
     wait(true);
     warn("");
     try {
@@ -175,9 +69,11 @@ export default function Portal({ token }: { token: string }) {
         grant,
         ...(action === "submit"
           ? {
-              answers: Object.fromEntries(qs.map((q) => [q.id, answers[q.id]])),
+              answers: Object.fromEntries(
+                qs.map((q) => [q.id, answers[q.id] || ""]),
+              ),
               choices,
-              feedback,
+              feedback: body.feedback,
             }
           : {}),
       });
@@ -195,23 +91,34 @@ export default function Portal({ token }: { token: string }) {
         write("");
       }
     } catch (e) {
-      warn((e as Error).message);
+      const msg = (e as Error).message;
+      warn(
+        msg.includes("Access unavailable")
+          ? "This link is invalid, expired, revoked or already used. Ask your freelancer for a new link."
+          : msg,
+      );
     } finally {
       wait(false);
     }
   }
   return (
-    <main className="hub">
+    <div className="hub clientForm">
       <Logo />
       <section className="panel">
         {done ? (
-          <h2>Your answers were delivered.</h2>
+          <>
+            <h2>Your answers were delivered.</h2>
+            <p>
+              Thank you! Your project requirements and design preferences have
+              been submitted successfully.
+            </p>
+          </>
         ) : !form ? (
           <>
             <h1>Private invitation</h1>
             <p>
-              Verify the email address the freelancer invited to see the
-              project.
+              No registration required. Verify the email address the freelancer
+              invited to see the project.
             </p>
             <button disabled={busy} onClick={() => send("challenge")}>
               {notice ? "Request a new code" : "Send verification code"}
@@ -235,7 +142,21 @@ export default function Portal({ token }: { token: string }) {
           </>
         ) : (
           <>
-            <h2>{form.title}</h2>
+            <small>
+              {preview ? "Preview only · " : ""}
+              {form.title}
+            </small>
+            <h2>
+              Let’s plan{" "}
+              {form.designMode === "website" ? "the website" : "the project"}{" "}
+              for {form.client}.
+            </h2>
+            <progress
+              value={round + 1}
+              max={rounds + 2}
+              aria-label="Questionnaire progress"
+            />
+            {form.sandbox && <strong>Sandbox · fictional project</strong>}
             <p>{form.intro}</p>
             <p>
               {form.strict
@@ -255,37 +176,29 @@ export default function Portal({ token }: { token: string }) {
                 <h3>
                   Round {round + 1} of {rounds}
                 </h3>
+                <p>Fields marked * are required.</p>
                 {current.map((q) => (
-                  <div key={q.id}>
-                    <label>
-                      {q.label}
-                      <input
-                        maxLength={300}
-                        value={answers[q.id] || ""}
-                        onChange={(e) =>
-                          answer({ ...answers, [q.id]: e.target.value })
-                        }
-                      />
-                    </label>
-                    <div className="actions">
-                      {[...q.options, "Not sure", "Not applicable", "Skip"].map(
-                        (v) => (
-                          <button
-                            key={v}
-                            aria-pressed={answers[q.id] === v}
-                            onClick={() => answer({ ...answers, [q.id]: v })}
-                          >
-                            {v}
-                          </button>
-                        ),
-                      )}
-                    </div>
-                  </div>
+                  <Answer
+                    key={q.id}
+                    q={q}
+                    value={answers[q.id] || ""}
+                    change={(x) => answer({ ...answers, [q.id]: x })}
+                  />
                 ))}
+                {current.some(
+                  (q) => q.required !== false && !answers[q.id]?.trim(),
+                ) && (
+                  <p role="status">Complete the required fields to continue.</p>
+                )}
               </>
             ) : round === rounds ? (
               <>
-                <h3>Compare visual directions</h3>
+                <h3>
+                  Compare{" "}
+                  {form.designMode === "website"
+                    ? "website templates"
+                    : "visual themes"}
+                </h3>
                 <p>
                   Choose individual details across examples, or leave them open.
                   Click a preview to enlarge it.
@@ -300,12 +213,26 @@ export default function Portal({ token }: { token: string }) {
                     ),
                   }}
                   choices={choices}
-                  change={select}
+                  change={(v) => {
+                    select(v);
+                    decline(false);
+                  }}
                 />
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={none}
+                    onChange={(e) => {
+                      decline(e.target.checked);
+                      if (e.target.checked) select({});
+                    }}
+                  />{" "}
+                  None of these designs match what I want.
+                </label>
                 <label>
                   Other requirements or design feedback
                   <textarea
-                    maxLength={300}
+                    maxLength={250}
                     value={feedback}
                     onChange={(e) => write(e.target.value)}
                   />
@@ -314,7 +241,18 @@ export default function Portal({ token }: { token: string }) {
             ) : (
               <>
                 <h3>Review your answers</h3>
-                <pre>{describe(body)}</pre>
+                {body.turns.map((t) => (
+                  <div key={t.id} className="answerField">
+                    <strong>{t.question}</strong>
+                    <p>{t.answer}</p>
+                  </div>
+                ))}
+                {Object.entries(choices).map(([k, v]) => (
+                  <p key={k}>
+                    {k} · {v}
+                  </p>
+                ))}
+                <p>{body.feedback}</p>
               </>
             )}
             <div className="actions">
@@ -326,14 +264,18 @@ export default function Portal({ token }: { token: string }) {
               {round <= rounds ? (
                 <button
                   className="primary"
-                  disabled={current.some((q) => !answers[q.id]?.trim())}
+                  disabled={current.some(
+                    (q) => q.required !== false && !answers[q.id]?.trim(),
+                  )}
                   onClick={() => {
                     go(round + 1);
-                    window.scrollTo(0, 0);
+                    if (!preview) window.scrollTo(0, 0);
                   }}
                 >
                   Continue
                 </button>
+              ) : preview ? (
+                <button disabled>Submit answers · Preview only</button>
               ) : form.strict ? (
                 <button
                   onClick={async () => {
@@ -368,6 +310,6 @@ export default function Portal({ token }: { token: string }) {
         )}
         {error && <p role="alert">{error}</p>}
       </section>
-    </main>
+    </div>
   );
 }

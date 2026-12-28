@@ -1,5 +1,8 @@
 import { useState } from "react";
 import {
+  Inbox,
+  PanelLeft,
+  Plug,
   ArrowUpRight,
   FolderPlus,
   MessageSquare,
@@ -11,13 +14,16 @@ import {
   Palette,
   Settings,
   LayoutGrid,
-  RefreshCw,
   Plus,
 } from "lucide-react";
 import type { Account, Item } from "./service";
 import BriefIllustration from "../components/layout/BriefIllustration";
 const sections = [
-  ["My Projects", LayoutGrid],
+  ["Overview", LayoutGrid],
+  ["My Projects", FolderOpen],
+  ["Integrations", Plug],
+  ["Conversation Inbox", Inbox],
+  ["Message review", Inbox],
   ["Clients", Users],
   ["Conversations", MessageSquare],
   ["Design References", Palette],
@@ -29,18 +35,21 @@ export function Rail({
   current,
   page,
   navigate,
-  refresh,
   busy,
+  collapse,
 }: {
+  collapse: () => void;
   me: Account;
   current?: Item;
   page: string;
   navigate: (s: string) => void;
-  refresh: () => void;
   busy: boolean;
 }) {
   return (
     <aside className="rail" aria-label="Workspace">
+      <button aria-label="Collapse navigation" onClick={collapse}>
+        <PanelLeft /> <span>Navigation</span>
+      </button>
       <div className="member">
         <b>{me.name.slice(0, 1).toUpperCase()}</b>
         <div>
@@ -50,13 +59,15 @@ export function Rail({
       </div>
       {sections.map(([label, Icon]) => (
         <button
+          title={label}
+          aria-label={label}
           key={label}
           aria-pressed={page === label}
           onClick={() => navigate(label)}
           disabled={busy}
         >
           <Icon size={18} />
-          {label}
+          <span>{label}</span>
         </button>
       ))}
       {current && (
@@ -66,13 +77,9 @@ export function Rail({
           onClick={() => navigate("Project")}
         >
           <FolderOpen size={18} />
-          {current.title}
+          <span>{current.title}</span>
         </button>
       )}
-      <button onClick={refresh} disabled={busy}>
-        <RefreshCw size={17} />
-        Refresh
-      </button>
     </aside>
   );
 }
@@ -223,7 +230,7 @@ export function Library({
             <div className="row">
               <div>
                 <small className="eyebrow">
-                  {p.industry} · {p.state}
+                  {p.industry} · {p.channel} · {p.stage}
                 </small>
                 <h3>{page === "Clients" ? p.client : p.title}</h3>
                 <p>

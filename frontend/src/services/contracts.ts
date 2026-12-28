@@ -102,6 +102,31 @@ const project = shape({
 });
 const brief = { brief: id, deliverables: strings, questions };
 export const responses = {
+  "/guest/designs": shape({
+    industry: id,
+    designMode: one("theme", "website"),
+    concepts: (v) =>
+      Array.isArray(v) &&
+      v.length === 3 &&
+      v.every(
+        (c) =>
+          c &&
+          one("Editorial", "Catalogue", "Studio")(c.style) &&
+          one("split", "grid", "poster")(c.layout) &&
+          id(c.headline) &&
+          id(c.action) &&
+          id(c.font) &&
+          one("Sand", "Forest", "Ink", "Citrus", "Rose", "Ice")(c.palette) &&
+          strings(c.sections) &&
+          str(c.business) &&
+          str(c.motif) &&
+          str(c.rationale) &&
+          [c.background, c.foreground, c.accent].every(
+            (color) =>
+              typeof color === "string" && /^(#[a-f0-9]{6})?$/i.test(color),
+          ),
+      ),
+  }),
   "/health": shape({ status: one("ok"), mode: one("demo", "live") }),
   "/sample": shape({ client_request: id }),
   "/analyze": shape({ project, warnings: strings }),
