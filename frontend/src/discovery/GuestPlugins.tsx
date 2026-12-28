@@ -6,7 +6,7 @@ import { api } from "./service";
 import { useProject } from "../store/projectStore";
 export default function GuestPlugins() {
   const [page, go] = useState(
-    location.hash === "#guest-inbox" ? "Conversation Inbox" : "",
+    location.hash === "#guest-inbox" ? "Select" : "",
   );
   const [filter, pick] = useState("All");
   const [notice, say] = useState("");
@@ -45,13 +45,13 @@ export default function GuestPlugins() {
           <Plus />
           Add plugin
         </button>
-        <button disabled={!!busy} onClick={() => navigate("Message review")}>
+        <button disabled={!!busy} onClick={() => navigate("Import")}>
           <ImagePlus />
           Upload chat
         </button>
         {page && <button onClick={() => navigate("")}>Close plugins</button>}
       </div>
-      {page === "Message review" ? (
+      {page === "Import" ? (
         <div className="panel">
           <h2>Import a conversation</h2>
           <p>
@@ -93,7 +93,7 @@ export default function GuestPlugins() {
               navigate={navigate}
               openInbox={(channel) => {
                 pick(channel);
-                navigate("Conversation Inbox");
+                navigate("Select");
               }}
               onProject={async () => {}}
             />

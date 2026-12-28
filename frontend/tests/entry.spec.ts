@@ -58,7 +58,7 @@ test("galaxy documents orbit and rotate then signup and workspace lead to the cl
   await expect(client.getByText("Your answers were delivered.")).toBeVisible();
   await client.close();
   await page.getByText("Refresh", { exact: true }).click();
-  await page.getByText("Conversations (1)").click();
+  await page.getByText("Replies (1)").click();
   await expect(page.getByText("Client · Yes").first()).toBeVisible();
 });
 test("skip, login, logout and reduced motion on mobile", async ({ page }) => {

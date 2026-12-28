@@ -201,9 +201,7 @@
   border-color: var(--line);
 }
 .member,
-.metrics,
-.welcome,
-.searchProjects {
+.welcome {
   display: flex;
   gap: 14px;
   align-items: center;
@@ -222,35 +220,9 @@
   flex-shrink: 0;
   border-radius: 50%;
 }
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin: 28px 0;
-}
-.metrics > div {
-  position: relative;
-  padding: 18px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
-.metrics b {
-  display: block;
-  font: 700 32px var(--heading);
-  margin-top: 14px;
-}
-.metrics svg,
 .eyebrow,
-.hub summary svg,
-.searchProjects svg {
+.hub summary svg {
   color: var(--accent);
-}
-.metrics button {
-  position: absolute;
-  right: 10px;
-  top: 10px;
-  border: none;
-  background: none;
 }
 .welcome .sheets {
   width: 38%;
@@ -302,13 +274,6 @@ main.hub:not(.desk main) {
   .member,
   .welcome .sheets {
     display: none;
-  }
-  .metrics {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .metrics > div {
-    padding: 12px;
   }
 }
 

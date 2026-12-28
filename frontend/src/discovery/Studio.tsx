@@ -360,7 +360,7 @@ export default function Studio({
     <div className="studio" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
       <div className="flow">
         {[
-          "Conversation",
+          "Request",
           "Analysis",
           "Draft",
           "Draft approval",

@@ -22,9 +22,7 @@ test("Optional plugins, inbox filters and local chat screenshot review", async (
       actions.push(req.postDataJSON().action);
   });
   await click("Create Workspace");
-  await expect(
-    page.getByText("Email · Gmail", { exact: false }).first(),
-  ).toBeVisible();
+
   const dock = page.getByRole("button", { name: "Add plugin", exact: true });
   await expect(dock).toBeInViewport();
   await page.screenshot({ path: "../docs/screens/plugin-dashboard.png" });

@@ -2,7 +2,7 @@ import { ChatUpload, joinChat } from "./ChatUpload";
 import { useState } from "react";
 import type { Item } from "./service";
 import { routeMessage, normalizeMessage } from "./intake";
-export default function Inbox({
+export default function MessageImport({
   projects,
   open,
   create,
@@ -23,7 +23,7 @@ export default function Inbox({
   const { matches, kind, duplicate } = routeMessage(email, message, projects);
   return (
     <section className="panel">
-      <h1>Message review</h1>
+      <h2>Import a client request</h2>
       <p>
         Paste a conversation or upload a screenshot. Your review stays in this
         tab until you choose a project action.

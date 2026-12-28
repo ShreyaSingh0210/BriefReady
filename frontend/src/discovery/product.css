@@ -124,8 +124,6 @@
 }
 .toolbar,
 .projectTabs,
-.quick,
-.counts,
 .flow,
 .optionLine,
 .swatch,
@@ -200,8 +198,7 @@
 .product .rail button[aria-pressed="true"],
 .product .projectTabs button[aria-pressed="true"],
 .product .hub .questionList button[aria-pressed="true"],
-.product .hub .mailChoice[aria-pressed="true"],
-.product .hub .counts button[aria-pressed="true"] {
+.product .hub .mailChoice[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 10%, var(--panel));
   border-color: color-mix(in srgb, var(--accent) 38%, var(--line));
   color: var(--accent);
@@ -291,13 +288,11 @@
     .row,
     .actions,
     .pair,
-    .overviewGrid,
     .builder,
     .concepts,
     .mailGrid,
     .inboxTools,
-    .providerGrid,
-    .quick
+    .providerGrid
   )
   > * {
   min-width: 0;
@@ -310,48 +305,10 @@
   font-weight: 720;
   text-transform: uppercase;
 }
-.product .quick {
-  margin: 18px 0;
-  flex-wrap: wrap;
-}
-.product .quick button {
-  background: none;
-  color: var(--muted);
-  padding-left: 0;
-}
-.quick svg:first-child,
-.counts svg,
 .providerGrid svg,
 .product h2 svg {
   color: var(--accent);
 }
-.quick svg:last-child {
-  width: 13px;
-}
-.counts {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin: 24px 0;
-}
-.product .counts button {
-  display: grid;
-  justify-content: start;
-  background: var(--panel);
-  border-color: var(--line);
-  text-align: left;
-  padding: 20px;
-  border-radius: 13px;
-  gap: 15px;
-}
-.counts b {
-  font: 700 30px/1 var(--heading);
-}
-.counts span {
-  color: var(--muted);
-  font-size: 13px;
-}
-.product .overviewGrid,
 .pair,
 .builder,
 .mailGrid,
@@ -362,17 +319,6 @@
   gap: 16px;
   align-items: start;
 }
-.product .overviewGrid {
-  grid-template-columns: 1.85fr 1fr;
-  gap: 24px;
-}
-.product .panel.attention {
-  padding: 8px;
-}
-.product .attention > p {
-  padding-inline: 12px;
-}
-.product .attention button,
 .product .projectTile {
   display: flex;
   justify-content: space-between;
@@ -395,8 +341,7 @@
 .projectTile strong {
   font-size: 16px;
 }
-.projectTile small,
-.attention small {
+.projectTile small {
   font-size: 12px;
   margin-block: 5px;
 }
@@ -845,35 +790,17 @@ body:has(#root > .clientForm) {
   }
 }
 @media (max-width: 740px) {
-  .product .overviewGrid,
   .pair,
   .builder,
   .mailGrid {
     grid-template-columns: 1fr;
   }
-  .product .counts,
   .inboxTools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  .product .counts button {
-    padding: 14px;
-    gap: 9px;
-  }
-  .product .counts span {
-    font-size: 12px;
-  }
   .inboxTools label:first-child {
     grid-column: 1/-1;
-  }
-  .product .quick {
-    gap: 4px;
-  }
-  .product .quick button {
-    font-size: 13px;
-  }
-  .quick svg:last-child {
-    display: none;
   }
   .product .projectTile {
     flex-wrap: wrap;

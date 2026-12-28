@@ -1,15 +1,7 @@
 import { ChatUpload, joinChat } from "./ChatUpload";
-import Inbox from "./Inbox";
-import { Library, Rail, Download } from "./Library";
-import {
-  Menu,
-  X,
-  Bell,
-  Inbox as Tray,
-  ClipboardList,
-  Pencil,
-  Settings,
-} from "lucide-react";
+import MessageImport from "./MessageImport";
+import { Clients, Rail, Download } from "./Library";
+import { Menu, X, Bell, Inbox as Tray, Pencil, Settings } from "lucide-react";
 import { health } from "../services/api";
 import { useEffect, useState } from "react";
 import { Workspace } from "../workspace";
@@ -51,7 +43,8 @@ export default function Hub({ initial }: { initial: Account }) {
     [dirty, mark] = useState(false),
     [expired, end] = useState(false);
   const [mailText, setMailText] = useState("");
-  const [inboxFilter, filterInbox] = useState("All");
+  const [inboxFilter, filterInbox] = useState("");
+  const [importing, showImport] = useState(false);
   const [mode, theme] = useState(() => {
     try {
       return localStorage.getItem("briefready.theme") || "night";
@@ -114,7 +107,8 @@ export default function Hub({ initial }: { initial: Account }) {
     if (next !== "Project") mark(false);
     showDrawer(false);
     showAlerts(false);
-    filterInbox("All");
+    filterInbox("");
+    showImport(false);
     go(next);
     warn("");
     say("");
@@ -148,18 +142,8 @@ export default function Hub({ initial }: { initial: Account }) {
       restrict(false);
     }
     selectSection(
-      page === "Conversations"
-        ? "chat"
-        : ["Design References", "Project Briefs"].includes(page)
-          ? "notes"
-          : p.stage === "Submitted"
-            ? "chat"
-            : p.formVersion
-              ? "invite"
-              : "",
+      p.stage === "Submitted" ? "chat" : p.formVersion ? "invite" : "",
     );
-    if (page === "Project Briefs" && useProject.getState().draft)
-      useProject.setState({ showBrief: true });
     navigate("Project");
   }
   async function run(action: string, values: Record<string, unknown> = {}) {
@@ -190,7 +174,7 @@ export default function Hub({ initial }: { initial: Account }) {
         pick("");
         collect(undefined);
         useProject.setState(useProject.getInitialState(), true);
-        navigate("My Projects");
+        navigate("Clients");
       }
       const fresh = await load();
       set(fresh);
@@ -380,7 +364,16 @@ export default function Hub({ initial }: { initial: Account }) {
               {drawer ? <X /> : <Menu />} Menu
             </button>
             <button onClick={() => navigate("Overview")}>Workspace</button>
-            <small>/ {page === "Project" ? current?.title : page}</small>
+            {page === "Project" || page === "New" ? (
+              <>
+                <button onClick={() => navigate("Clients")}>Clients</button>
+                <small>
+                  / {page === "New" ? "New project" : current?.title}
+                </small>
+              </>
+            ) : (
+              <small>/ {page}</small>
+            )}
             <button disabled={busy} onClick={() => run("load")}>
               Refresh
             </button>
@@ -427,8 +420,7 @@ export default function Hub({ initial }: { initial: Account }) {
                 showDrawer(false);
               }}
               me={me}
-              current={current}
-              page={page}
+              page={page === "Project" || page === "New" ? "Clients" : page}
               navigate={navigate}
               busy={busy}
             />
@@ -586,82 +578,101 @@ export default function Hub({ initial }: { initial: Account }) {
                   </div>
                 )}
               </form>
-            ) : page === "Integrations" || page === "Conversation Inbox" ? (
-              <Channels
-                key={page}
-                manage={page === "Integrations"}
-                initialFilter={inboxFilter}
-                onMail={(text) => {
-                  setMailText(text);
-                  navigate("New");
-                }}
-                historyDays={me.days}
-                navigate={navigate}
-                openInbox={(channel) => {
-                  navigate("Conversation Inbox");
-                  filterInbox(channel);
-                }}
-                projects={me.projects}
-                onProject={async (pid, message) => {
-                  const fresh = await load();
-                  const p = fresh.projects.find((x) => x.id === pid);
-                  if (!p) throw Error("Project unavailable");
-                  set(fresh);
-                  open(p);
-                  if (message) {
-                    edit(
-                      [p.snapshot?.business || p.text, message].join("\n\n"),
-                    );
-                    selectSection("notes");
-                    say(
-                      "Review the update and save the project to keep your changes.",
-                    );
-                  } else
-                    selectSection(pid.startsWith("in_") ? "source" : "invite");
-                }}
-              />
-            ) : page === "Message review" ? (
-              <Inbox
-                projects={me.projects}
-                open={open}
-                busy={busy || !!state.busy}
-                create={(values) => void run("create", values)}
-                update={(p, message) => {
-                  if (state.busy || state.reply || state.preview)
-                    return warn("Finish the current review first.");
-                  if (
-                    id &&
-                    id !== p.id &&
-                    !confirm("Switch projects and discard unsaved edits?")
-                  )
-                    return;
-                  const target = p.id === id ? state : p.snapshot;
-                  if (target?.project && !target.draft)
-                    return warn(
-                      "Open the project and generate a draft before reviewing an update.",
-                    );
-                  if (
-                    target?.draft &&
-                    p.id === id &&
-                    state.replyText &&
-                    !confirm("Replace the unsent reply?")
-                  )
-                    return;
-                  open(p);
-                  if (target?.draft)
-                    useProject.setState({
-                      showBrief: true,
-                      replyText: message,
-                    });
-                  else
-                    useProject.setState({
-                      text: (target?.text || p.text) + "\n\n" + message,
-                    });
-                  say(
-                    "Review the update before saving. Your saved project is unchanged.",
-                  );
-                }}
-              />
+            ) : page === "Integrations" ? (
+              <>
+                <Channels
+                  key={inboxFilter}
+                  manage={!inboxFilter}
+                  initialFilter={inboxFilter || "All"}
+                  onMail={(text) => {
+                    setMailText(text);
+                    navigate("New");
+                  }}
+                  historyDays={me.days}
+                  navigate={(target) => {
+                    if (target === "Import") {
+                      showImport(true);
+                      requestAnimationFrame(() =>
+                        document
+                          .getElementById("import-request")
+                          ?.scrollIntoView(),
+                      );
+                    } else navigate(target);
+                  }}
+                  openInbox={(channel) => {
+                    navigate("Integrations");
+                    filterInbox(channel);
+                  }}
+                  projects={me.projects}
+                  onProject={async (pid, message) => {
+                    const fresh = await load();
+                    const p = fresh.projects.find((x) => x.id === pid);
+                    if (!p) throw Error("Project unavailable");
+                    set(fresh);
+                    open(p);
+                    if (message) {
+                      edit(
+                        [p.snapshot?.business || p.text, message].join("\n\n"),
+                      );
+                      selectSection("notes");
+                      say(
+                        "Review the update and save the project to keep your changes.",
+                      );
+                    } else
+                      selectSection(
+                        pid.startsWith("in_") ? "source" : "invite",
+                      );
+                  }}
+                />
+                {importing && (
+                  <div id="import-request">
+                    <button onClick={() => showImport(false)}>
+                      Close import
+                    </button>
+                    <MessageImport
+                      projects={me.projects}
+                      open={open}
+                      busy={busy || !!state.busy}
+                      create={(values) => void run("create", values)}
+                      update={(p, message) => {
+                        if (state.busy || state.reply || state.preview)
+                          return warn("Finish the current review first.");
+                        if (
+                          id &&
+                          id !== p.id &&
+                          !confirm("Switch projects and discard unsaved edits?")
+                        )
+                          return;
+                        const target = p.id === id ? state : p.snapshot;
+                        if (target?.project && !target.draft)
+                          return warn(
+                            "Open the project and generate a draft before reviewing an update.",
+                          );
+                        if (
+                          target?.draft &&
+                          p.id === id &&
+                          state.replyText &&
+                          !confirm("Replace the unsent reply?")
+                        )
+                          return;
+                        open(p);
+                        if (target?.draft)
+                          useProject.setState({
+                            showBrief: true,
+                            replyText: message,
+                          });
+                        else
+                          useProject.setState({
+                            text: (target?.text || p.text) + "\n\n" + message,
+                          });
+                        say(
+                          "Review the update before saving. Your saved project is unchanged.",
+                        );
+                      }}
+                    />
+                  </div>
+                )}
+              </>
             ) : page === "New" ? (
               <form
                 className="panel"
@@ -677,17 +688,10 @@ export default function Hub({ initial }: { initial: Account }) {
                 <div className="actions">
                   <button
                     type="button"
-                    onClick={() => navigate("Conversation Inbox")}
+                    onClick={() => navigate("Integrations")}
                   >
                     <Tray />
                     Import from account
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate("Message review")}
-                  >
-                    <ClipboardList />
-                    Review pasted text
                   </button>
                 </div>
                 <h3>Enter a request manually</h3>
@@ -784,14 +788,11 @@ export default function Hub({ initial }: { initial: Account }) {
                 <div className="projectTabs" aria-label="Project sections">
                   {[
                     ["", "Overview"],
-                    ["source", "Conversation"],
+                    ["source", "Request"],
                     ["notes", "Brief"],
                     ["invite", "Client questionnaire"],
                     ["designs", "Design concepts"],
-                    [
-                      "chat",
-                      "Conversations (" + current.conversations.length + ")",
-                    ],
+                    ["chat", "Replies (" + current.conversations.length + ")"],
                     ["history", "History"],
                   ].map(([k, name]) => (
                     <button
@@ -931,13 +932,7 @@ export default function Hub({ initial }: { initial: Account }) {
                 )}
               </>
             ) : (
-              <Library
-                key={page}
-                me={me}
-                page={page}
-                navigate={navigate}
-                open={open}
-              />
+              <Clients me={me} navigate={navigate} open={open} />
             )}
           </main>
         </div>

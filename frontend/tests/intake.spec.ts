@@ -28,7 +28,8 @@ for (const [industry, index, question, cta] of [
       await page.getByLabel("Workspace name").fill("Studio");
       await page.locator('input[name="briefs"]').check();
       await click("Create Workspace");
-      await click("Conversation Inbox");
+      await click("Add plugin");
+      await click("Select messages");
       await page.locator("summary").filter({ hasText: "Sandbox" }).click();
       await page
         .getByLabel("Example", { exact: false })

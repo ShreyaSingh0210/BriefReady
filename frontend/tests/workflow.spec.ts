@@ -33,7 +33,7 @@ test("workspace navigation, editable form, autosave, preview isolation and revok
   await click("Integrations");
   await page.getByText("Gmail", { exact: true }).first().waitFor();
   await shot("integrations");
-  await click("Conversation Inbox");
+  await click("Select messages");
   await page.locator("summary").filter({ hasText: "Sandbox" }).click();
   await click("Simulate incoming message");
   await page.getByLabel("Select message").waitFor();

@@ -175,7 +175,7 @@ export function Channels({
   }
   return (
     <section>
-      <h1>{manage ? "Integrations" : "Conversation Inbox"}</h1>
+      <h1>Integrations</h1>
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Working…</p>}
       <div className="actions">
@@ -183,11 +183,11 @@ export function Channels({
           {manage ? "Refresh plugins" : "Refresh inbox"}
         </button>
         {manage ? (
-          <button onClick={() => openInbox("All")}>
-            Open conversation inbox
-          </button>
+          <button onClick={() => openInbox("All")}>Select messages</button>
         ) : (
-          <button onClick={() => navigate("Integrations")}>+ Add plugin</button>
+          <button onClick={() => navigate("Integrations")}>
+            Back to plugins
+          </button>
         )}
       </div>
       {manage ? (
@@ -340,10 +340,7 @@ export function Channels({
                         : "Requires an assigned WhatsApp Business Cloud API number. Incoming text only. Personal chats stay in WhatsApp."}
                 </p>
                 {guest && c.channel === "whatsapp" && (
-                  <button
-                    type="button"
-                    onClick={() => navigate("Message review")}
-                  >
+                  <button type="button" onClick={() => navigate("Import")}>
                     Import WhatsApp chat
                   </button>
                 )}
@@ -460,7 +457,7 @@ export function Channels({
               Import a chat from another email service, Telegram, Slack or any
               other app using pasted text, a .txt export or screenshots.
             </p>
-            <button onClick={() => navigate("Message review")}>
+            <button onClick={() => navigate("Import")}>
               Paste or upload chat
             </button>
           </div>
