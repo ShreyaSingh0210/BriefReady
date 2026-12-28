@@ -50,6 +50,7 @@ export default function Hub({ initial }: { initial: Account }) {
     [alerts, showAlerts] = useState(false),
     [dirty, mark] = useState(false),
     [expired, end] = useState(false);
+  const [mailText, setMailText] = useState("");
   const [inboxFilter, filterInbox] = useState("All");
   const [mode, theme] = useState(() => {
     try {
@@ -109,6 +110,7 @@ export default function Hub({ initial }: { initial: Account }) {
       !confirm("Discard unsaved form changes?")
     )
       return;
+    if (next !== "New") setMailText("");
     if (next !== "Project") mark(false);
     showDrawer(false);
     showAlerts(false);
@@ -589,6 +591,10 @@ export default function Hub({ initial }: { initial: Account }) {
                 key={page}
                 manage={page === "Integrations"}
                 initialFilter={inboxFilter}
+                onMail={(text) => {
+                  setMailText(text);
+                  navigate("New");
+                }}
                 historyDays={me.days}
                 navigate={navigate}
                 openInbox={(channel) => {
@@ -719,6 +725,7 @@ export default function Hub({ initial }: { initial: Account }) {
                   Original request
                   <textarea
                     id="new-project-request"
+                    defaultValue={mailText}
                     placeholder="Paste your client’s original message…"
                     required
                     name="text"

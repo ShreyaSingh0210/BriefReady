@@ -6,7 +6,13 @@ Deployment alone does not authorize a mailbox. No accounts have been connected b
 
 Guest connections share a temporary browser session across tabs. Access expires after 30 minutes and expired data is removed on a subsequent request. Clear the guest inbox before leaving a shared browser. Guests cannot send through plugins. Gmail and Instagram require the same provider configuration as signed-in accounts. For WhatsApp in guest mode use exported chat text or screenshots.
 
-## Gmail first
+## Gmail browser picker
+
+Set VITE_GOOGLE_CLIENT_ID to the public Google web client ID at frontend build time and register the exact HTTPS website origin with Google. Never supply a client secret to Vite. Enable Gmail API, configure the support address and add every permitted tester in Testing mode. Rebuild after a configuration change. The browser picker works in guest and workspace Integrations independently of server sync.
+
+The picker requests gmail.readonly. The browser asks Gmail for headers of up to ten matches and loads selected messages for plain text review. Authorization is held in memory for up to 30 minutes. Disconnect clears local access. Remove the grant in Google Account to revoke access. Text explicitly added to a request remains there after disconnection. Use a dedicated fictional message when checking live consent and selection.
+
+## Optional Gmail server sync
 
 1. Create a Google Cloud project and enable Gmail API. Configure the OAuth consent screen, authorized test accounts and web application client using [Google's web server flow](https://developers.google.com/identity/protocols/oauth2/web-server).
 2. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI. The exact registered redirect must be the app's HTTPS origin plus /api/oauth/gmail. Use the existing same-origin frontend and API. Strip callback query strings from access logs.

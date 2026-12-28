@@ -1,3 +1,4 @@
+import { gmailAvailable, GmailPicker } from "./GmailPicker";
 import CopyButton from "../components/brief/CopyButton";
 import { useState, useEffect } from "react";
 import { Mail, MessageCircle, Camera, Webhook } from "lucide-react";
@@ -62,6 +63,7 @@ const examples = [
 export function Channels({
   manage,
   guest,
+  onMail,
   historyDays,
   initialFilter,
   navigate,
@@ -70,6 +72,7 @@ export function Channels({
   onProject,
 }: {
   manage: boolean;
+  onMail?: (text: string) => void;
   guest?: (text: string) => void;
   historyDays: number;
   initialFilter: string;
@@ -104,6 +107,15 @@ export function Channels({
   const [query, search] = useState(""),
     [day, date] = useState(""),
     [activeThread, show] = useState("");
+  const cards = data?.connections.filter(
+    (c) =>
+      !(
+        gmailAvailable &&
+        (guest || onMail) &&
+        c.channel === "gmail" &&
+        !c.configured
+      ),
+  );
   const messages = data?.messages || [];
   const filtered = messages.filter(
     (m) =>
@@ -180,10 +192,10 @@ export function Channels({
       {manage ? (
         <>
           <p>
-            Plugins are optional. Connecting imports eligible messages into your
-            private inbox. AI receives nothing until you select messages and
-            approve analysis. Only select messages you have permission to
-            process.{" "}
+            Plugins are optional. Server connections import eligible messages
+            into your private inbox. AI receives nothing until you select
+            messages and approve analysis. Only select messages you have
+            permission to process.{" "}
             {guest
               ? "Guest access expires after 30 minutes. Imported messages are encrypted and cleaned up on subsequent requests. Sending is disabled."
               : "Imported messages are encrypted and expire according to your retention period. Selected requests stay in projects until deleted. Collection never authorizes sending."}
@@ -204,8 +216,11 @@ export function Channels({
               Pause all connections
             </button>
           )}
+          {gmailAvailable && (guest || onMail) && (
+            <GmailPicker append={(guest || onMail)!} />
+          )}
           <div className="providerGrid">
-            {data?.connections.map((c) => (
+            {cards?.map((c) => (
               <form
                 className="panel"
                 key={c.channel + c.state}
