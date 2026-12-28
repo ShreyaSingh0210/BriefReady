@@ -1,3 +1,4 @@
+import GuestForms from "../discovery/GuestForms";
 import GuestPlugins from "../discovery/GuestPlugins";
 import GuestDesigns from "../discovery/GuestDesigns";
 import BriefIllustration from "../components/layout/BriefIllustration";
@@ -120,6 +121,7 @@ export default function HomePage({
           )}
         </>
       )}
+      {!embedded && <GuestForms />}
       {!embedded && <GuestDesigns />}
       <footer>
         Refreshing clears unsaved changes.

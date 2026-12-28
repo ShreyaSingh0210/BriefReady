@@ -61,8 +61,8 @@ app.add_middleware(
 )
 app.include_router(router)
 if not (private.production and not os.getenv("DATABASE_URL")):
-    from app.routes import channels, studio
-
+    from app.routes import channels, guest_forms, studio
+    app.include_router(guest_forms.router)
     app.include_router(channels.router)
     app.include_router(studio.router)
     app.include_router(private.router)

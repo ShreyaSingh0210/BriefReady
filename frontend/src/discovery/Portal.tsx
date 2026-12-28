@@ -5,12 +5,15 @@ import { Showcase as Concepts } from "./Showcase";
 import { Answer } from "./Fields";
 export { Concepts };
 export default function Portal({
+  guest = false,
   token = "",
   preview,
 }: {
+  guest?: boolean;
   token?: string;
   preview?: Form;
 }) {
+  const [expiry, expires] = useState(0);
   const [form, set] = useState<Form | undefined>(preview),
     [grant, authorize] = useState(""),
     [notice, show] = useState(""),
@@ -58,11 +61,12 @@ export default function Portal({
     warn("");
     try {
       const result = await api<{
+        expires: number;
         notice: string;
         form: Form;
         grant: string;
         received: boolean;
-      }>("client", {
+      }>(guest ? "guest-client" : "client", {
         action,
         token,
         code,
@@ -78,6 +82,10 @@ export default function Portal({
           : {}),
       });
       if (action === "challenge") show(result.notice);
+      if (action === "open") {
+        set(result.form);
+        expires(result.expires);
+      }
       if (action === "verify") {
         set(result.form);
         authorize(result.grant);
@@ -112,6 +120,22 @@ export default function Portal({
               Thank you! Your project requirements and design preferences have
               been submitted successfully.
             </p>
+          </>
+        ) : guest && !form ? (
+          <>
+            <h1>Client questionnaire</h1>
+            <p>
+              This one-use guest invitation needs no account. Only submit if you
+              recognise the sender. Do not enter passwords or sensitive
+              information.
+            </p>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => send("open")}
+            >
+              Open questionnaire
+            </button>
           </>
         ) : !form ? (
           <>
@@ -159,13 +183,17 @@ export default function Portal({
             {form.sandbox && <strong>Sandbox · fictional project</strong>}
             <p>{form.intro}</p>
             <p>
-              {form.strict
-                ? "Manual handoff. Your answers stay in this tab until you copy them."
-                : form.days
-                  ? "The freelancer can revisit your answers for " +
-                    form.days +
-                    " days."
-                  : "History off. Encrypted delivery expires after collection or 24 hours, whichever comes first."}{" "}
+              {guest
+                ? "Your answers are visible to the guest who created this form until " +
+                  new Date(expiry * 1000).toLocaleString() +
+                  ". "
+                : form.strict
+                  ? "Manual handoff. Your answers stay in this tab until you copy them."
+                  : form.days
+                    ? "The freelancer can revisit your answers for " +
+                      form.days +
+                      " days."
+                    : "History off. Encrypted delivery expires after collection or 24 hours, whichever comes first."}{" "}
               {form.designs &&
                 "Selected design attributes are also saved for 30 days."}{" "}
               Skip confidential details. The freelancer may review answers using

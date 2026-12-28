@@ -203,3 +203,14 @@ jobs = Table(
     expires(),
 )
 automation_tables = (connections, inbound, forms, audit, jobs)
+
+guest_forms = Table(
+    "guest_forms",
+    meta,
+    key(),
+    C("browser", S(80), index=True, nullable=False),
+    C("invitation", S(80), unique=True),
+    C("body", Text, nullable=False),
+    C("reply", Text),
+    expires(),
+)
