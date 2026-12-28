@@ -244,9 +244,14 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
       {!connected ? (
         <>
           <p>
-            Use your own Google account. Gmail requests read-only access to your
-            mailbox. Search results show senders and subjects. Only selected
-            emails open for review. No sending or automatic analysis.
+            Use your own Google account. BriefReady requests read-only access to
+            your mailbox. Search results show senders and subjects. Only
+            selected emails open for review. No sending or automatic analysis.
+            If you choose AI analysis, reviewed request text goes to Groq or
+            Cloudflare.{" "}
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer">
+              Privacy policy
+            </a>
           </p>
           <button
             type="button"

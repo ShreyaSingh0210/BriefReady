@@ -277,6 +277,10 @@ export default function Entry() {
             </>
           )}
           <div className="authLink">
+            <a href="/about.html">About BriefReady</a> ·{" "}
+            <a href="/privacy.html">Privacy policy</a>
+          </div>
+          <div className="authLink">
             {step === "login"
               ? "New to BriefReady? "
               : register
