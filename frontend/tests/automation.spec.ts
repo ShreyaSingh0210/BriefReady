@@ -106,6 +106,10 @@ for (const mode of ["self", "guest", "workspace"]) {
     page.on("dialog", (d) => d.accept());
     if (mode === "self") {
       await click("Send test email to myself");
+      expect(sends.length).toBe(0);
+      await click("Cancel test");
+      await click("Send test email to myself");
+      await click("Confirm and send test email");
     } else {
       await click("Enable automatic intake");
       await click("Check now");

@@ -41,6 +41,7 @@ export function AutoInbox({
   open,
 }: Props) {
   const [running, toggle] = useState(false);
+  const [confirmTest, setConfirmTest] = useState(false);
   const [status, report] = useState("");
   const [error, warn] = useState("");
   const [working, wait] = useState(false);
@@ -193,11 +194,10 @@ export function AutoInbox({
   async function start(test: boolean) {
     if (
       working ||
-      !confirm(
-        test
-          ? "Send a fictional request to your own Gmail and let the configured AI providers analyse just that test message?"
-          : "Check all new inbox mail while this panel stays open? Plain text from eligible messages goes to Groq or Cloudflare for classification. Only likely new requests go on to requirements analysis. Continue only with permission.",
-      )
+      (!test &&
+        !confirm(
+          "Check all new inbox mail while this panel stays open? Plain text from eligible messages goes to Groq or Cloudflare for classification. Only likely new requests go on to requirements analysis. Continue only with permission.",
+        ))
     )
       return;
     wait(true);
@@ -245,9 +245,36 @@ export function AutoInbox({
         form and sending separately before a client is emailed.
       </p>
       <div className="actions">
-        <button type="button" disabled={working} onClick={() => start(true)}>
-          Send test email to myself
-        </button>
+        {confirmTest ? (
+          <div role="group" aria-label="Confirm Gmail test">
+            <p>
+              Send a fictional request to your own Gmail and let the configured
+              AI providers analyse that test message? This does not enable
+              automatic inbox checks.
+            </p>
+            <button
+              type="button"
+              disabled={working}
+              onClick={() => {
+                setConfirmTest(false);
+                void start(true);
+              }}
+            >
+              Confirm and send test email
+            </button>
+            <button type="button" onClick={() => setConfirmTest(false)}>
+              Cancel test
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={working}
+            onClick={() => setConfirmTest(true)}
+          >
+            Send test email to myself
+          </button>
+        )}
         {running ? (
           <>
             <button
