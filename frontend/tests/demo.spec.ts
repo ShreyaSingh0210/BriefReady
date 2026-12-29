@@ -4,7 +4,9 @@ for (const width of [390, 1280])
     await page.setViewportSize({ width, height: 850 });
     await page.goto("/");
     await page.getByText("Load sample").click();
-    await page.getByText("Analyze request").click();
+    await page
+      .getByRole("button", { name: "Analyze request", exact: true })
+      .click();
     await expect(page.locator("article:has(blockquote)")).toHaveCount(7);
     await expect(page.locator(".confirmed")).toHaveCount(5);
     await expect(page.locator(".unclear")).toHaveCount(2);

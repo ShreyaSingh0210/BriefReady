@@ -12,7 +12,11 @@ async function setup() {
   const fetchMock = vi
     .fn()
     .mockResolvedValueOnce(Response.json({ mode: "live", status: "ok" }));
-  vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal("fetch", (url: string, options: RequestInit) =>
+    url.endsWith("/private/guest-forms")
+      ? Promise.resolve(Response.json({ items: [] }))
+      : fetchMock(url, options),
+  );
   render(<App />);
   await screen.findByText("Live mode");
   fireEvent.change(screen.getByLabelText("Client request"), {
@@ -28,7 +32,7 @@ it("submits once and shows progress, result and escaped quote", async () => {
       finish = resolve;
     }),
   );
-  const button = screen.getByText("Analyze request");
+  const button = screen.getByRole("button", { name: "Analyze request" });
   fireEvent.click(button);
   fireEvent.click(button);
   expect(screen.getByRole("status").textContent).toContain("Extracting");
@@ -81,7 +85,7 @@ it("keeps the request after a timeout", async () => {
   mock.mockResolvedValueOnce(
     Response.json({ message: "Try again" }, { status: 504 }),
   );
-  fireEvent.click(screen.getByText("Analyze request"));
+  fireEvent.click(screen.getByRole("button", { name: "Analyze request" }));
   expect((await screen.findByRole("alert")).textContent).toContain("Try again");
   expect(screen.getByDisplayValue("Need a logo")).toBeTruthy();
 });

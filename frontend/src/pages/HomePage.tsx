@@ -1,7 +1,7 @@
 import GuestForms from "../discovery/GuestForms";
 import GuestPlugins from "../discovery/GuestPlugins";
 import GuestDesigns from "../discovery/GuestDesigns";
-import BriefIllustration from "../components/layout/BriefIllustration";
+
 import { InfoDialog } from "../components/common/Controls";
 import { ShieldCheck } from "lucide-react";
 import { useEffect } from "react";
@@ -27,24 +27,7 @@ export default function HomePage({
     <>
       {!project ? (
         <>
-          {!embedded && (
-            <div className="intro">
-              <div>
-                <h1>
-                  Turn information
-                  <br />
-                  into <em>understanding.</em>
-                </h1>
-                <p>
-                  Find requirements, check the evidence and turn a client’s
-                  request into a clear project brief.
-                </p>
-              </div>
-              <BriefIllustration />
-            </div>
-          )}
-          {!embedded && <GuestPlugins/>}
-          <RequestInput />
+          {embedded ? <RequestInput /> : <GuestPlugins />}
         </>
       ) : (
         <>

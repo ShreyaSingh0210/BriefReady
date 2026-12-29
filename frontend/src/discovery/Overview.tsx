@@ -96,7 +96,7 @@ export function Overview({
         )}
       </section>
       <div className="pluginDock">
-        <button onClick={() => navigate("Integrations")}>
+        <button onClick={() => navigate("Plugins")}>
           <Plus />
           Add plugin
         </button>

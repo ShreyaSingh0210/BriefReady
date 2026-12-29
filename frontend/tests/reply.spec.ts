@@ -126,6 +126,7 @@ test("edited question wording is kept from matching through approval", async ({
     "/api/apply-updates",
     "/api/generate-brief",
     "/api/health",
+    "/api/private/guest-forms",
     "/api/process-reply",
     "/api/review",
     "/api/sample",

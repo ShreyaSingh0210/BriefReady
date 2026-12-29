@@ -32,7 +32,7 @@ test("night and day layouts at seven widths with reduced motion", async ({
       await page.getByRole("button", { name: "Switch to day mode" }).click();
     await expect(page.locator("body")).toHaveCSS(
       "background-color",
-      day ? "rgb(247, 240, 220)" : "rgb(5, 9, 11)",
+      day ? "rgb(252, 247, 235)" : "rgb(19, 17, 34)",
     );
     for (const width of [360, 390, 768, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });

@@ -34,7 +34,9 @@ test("interrupted submission keeps the original and does not replay it", async (
   await page.goto("/");
   const input = page.getByLabel("Client request");
   await input.fill("Please preserve my text");
-  await page.getByText("Analyze request").click();
+  await page
+    .getByRole("button", { name: "Analyze request", exact: true })
+    .click();
   await expect(page.getByRole("alert")).toContainText(
     "Could not reach the API",
   );

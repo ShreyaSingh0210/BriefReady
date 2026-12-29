@@ -1,6 +1,7 @@
+import { RequestTools, type RequestMenu } from "./RequestTools";
 import { ChatUpload, joinChat } from "./ChatUpload";
 import { Clients, Rail, Download } from "./Library";
-import { Menu, X, Bell, Inbox as Tray, Pencil, Settings } from "lucide-react";
+import { Menu, X, Bell, ArrowUp, Pencil, Settings } from "lucide-react";
 import { health } from "../services/api";
 import { useEffect, useState } from "react";
 import { Workspace } from "../workspace";
@@ -42,6 +43,8 @@ export default function Hub({ initial }: { initial: Account }) {
     [dirty, mark] = useState(false),
     [expired, end] = useState(false);
   const [mailText, setMailText] = useState("");
+  const [menu, setMenu] = useState<RequestMenu>("");
+  const [details, setDetails] = useState(false);
   const [inboxFilter, filterInbox] = useState("");
   const [mode, theme] = useState(() => {
     try {
@@ -67,6 +70,7 @@ export default function Hub({ initial }: { initial: Account }) {
     }
     function esc(e: KeyboardEvent) {
       if (e.key === "Escape") {
+        setMenu("");
         showDrawer(false);
         showAlerts(false);
       }
@@ -101,7 +105,14 @@ export default function Hub({ initial }: { initial: Account }) {
       !confirm("Discard unsaved form changes?")
     )
       return;
-    if (next !== "New") setMailText("");
+    if (next === "Plugins") {
+      next = "New";
+      setMenu("plugins");
+    } else setMenu("");
+    if (!["New", "Gmail", "Webhook"].includes(next)) {
+      setMailText("");
+      setDetails(false);
+    }
     if (next !== "Project") mark(false);
     showDrawer(false);
     showAlerts(false);
@@ -361,12 +372,10 @@ export default function Hub({ initial }: { initial: Account }) {
               {drawer ? <X /> : <Menu />} Menu
             </button>
             <button onClick={() => navigate("Overview")}>Workspace</button>
-            {page === "Project" || page === "New" ? (
+            {page === "Project" ? (
               <>
                 <button onClick={() => navigate("Clients")}>Clients</button>
-                <small>
-                  / {page === "New" ? "New project" : current?.title}
-                </small>
+                <small>/ {current?.title}</small>
               </>
             ) : (
               <small>/ {page}</small>
@@ -417,7 +426,13 @@ export default function Hub({ initial }: { initial: Account }) {
                 showDrawer(false);
               }}
               me={me}
-              page={page === "Project" || page === "New" ? "Clients" : page}
+              page={
+                page === "Project"
+                  ? "Clients"
+                  : ["New", "Gmail", "Webhook"].includes(page)
+                    ? "New Project"
+                    : page
+              }
               navigate={navigate}
               busy={busy}
             />
@@ -426,6 +441,110 @@ export default function Hub({ initial }: { initial: Account }) {
             {busy && <p role="status">Working…</p>}
             {note && <p role="status">{note}</p>}
             {error && <p role="alert">{error}</p>}
+            {["New", "Gmail", "Webhook"].includes(page) && (
+              <form
+                hidden={page !== "New"}
+                className="newRequest"
+                aria-busy={busy}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!mailText.trim())
+                    return warn("Enter a client request first.");
+                  if (!details) {
+                    setDetails(true);
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector<HTMLInputElement>(
+                          ".newRequest input[name=title]",
+                        )
+                        ?.focus(),
+                    );
+                    return;
+                  }
+                  void run(
+                    "create",
+                    Object.fromEntries(new FormData(e.currentTarget)),
+                  );
+                }}
+              >
+                <h1>New Project</h1>
+                <label htmlFor="new-project-request">
+                  Paste client's request
+                </label>
+                <div className="requestBar">
+                  <RequestTools
+                    menu={menu}
+                    setMenu={setMenu}
+                    navigate={navigate}
+                    disabled={!!busy}
+                  />
+                  <textarea
+                    id="new-project-request"
+                    rows={2}
+                    readOnly={busy}
+                    value={mailText}
+                    onChange={(e) => setMailText(e.target.value)}
+                    placeholder="Add text"
+                    required
+                    name="text"
+                    maxLength={5000}
+                  />
+                  <button
+                    className="primary"
+                    aria-label="Send request"
+                    disabled={busy || !mailText.trim()}
+                  >
+                    <ArrowUp />
+                  </button>
+                </div>
+                {menu === "images" && (
+                  <ChatUpload
+                    append={(text) => {
+                      setMailText(joinChat(mailText, text));
+                      setMenu("");
+                    }}
+                  />
+                )}
+                {details && (
+                  <div className="panel">
+                    {" "}
+                    <label>
+                      Project name
+                      <input required name="title" maxLength={100} />
+                    </label>
+                    <label>
+                      Client or business name
+                      <input required name="client" maxLength={100} />
+                    </label>
+                    <label>
+                      Client email
+                      <input required name="email" type="email" />
+                    </label>
+                    <label>
+                      Industry
+                      <input
+                        name="industry"
+                        list="industry-suggestions"
+                        maxLength={60}
+                        placeholder="Any industry, or leave blank to infer"
+                      />
+                      <datalist id="industry-suggestions">
+                        {me.industries.map((i) => (
+                          <option key={i} value={i} />
+                        ))}
+                      </datalist>
+                    </label>
+                    <p>
+                      Saves this request and contact information until project
+                      deletion. Remove sensitive details first.
+                    </p>
+                    <button disabled={busy} className="primary">
+                      {busy ? "Saving project…" : "Save and open project"}
+                    </button>
+                  </div>
+                )}
+              </form>
+            )}
             {page === "Overview" ? (
               <Overview me={me} navigate={navigate} open={open} />
             ) : page === "Settings" ? (
@@ -465,10 +584,7 @@ export default function Hub({ initial }: { initial: Account }) {
                         <option value="system">System</option>
                       </select>
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => navigate("Integrations")}
-                    >
+                    <button type="button" onClick={() => navigate("Plugins")}>
                       Manage connections and sync
                     </button>
                   </>
@@ -575,20 +691,29 @@ export default function Hub({ initial }: { initial: Account }) {
                   </div>
                 )}
               </form>
-            ) : page === "Integrations" ? (
+            ) : page === "Gmail" || page === "Webhook" ? (
               <>
+                <button onClick={() => navigate("New")}>
+                  Back to New Project
+                </button>
                 <Channels
-                  key={inboxFilter}
+                  key={page + inboxFilter}
+                  provider={page === "Webhook" ? "webhook" : "gmail"}
                   manage={!inboxFilter}
                   initialFilter={inboxFilter || "All"}
                   onMail={(text) => {
-                    setMailText(text);
-                    navigate("New");
+                    try {
+                      setMailText(joinChat(mailText, text));
+                      navigate("New");
+                    } catch (error) {
+                      warn((error as Error).message);
+                      window.scrollTo(0, 0);
+                    }
                   }}
                   historyDays={me.days}
-                  navigate={navigate}
+                  navigate={() => filterInbox("")}
                   openInbox={(channel) => {
-                    navigate("Integrations");
+                    window.scrollTo(0, 0);
                     filterInbox(channel);
                   }}
                   projects={me.projects}
@@ -612,87 +737,8 @@ export default function Hub({ initial }: { initial: Account }) {
                       );
                   }}
                 />
-                </>
-            ) : page === "New" ? (
-              <form
-                className="panel"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void run(
-                    "create",
-                    Object.fromEntries(new FormData(e.currentTarget)),
-                  );
-                }}
-              >
-                <h2>New project</h2>
-                <div className="actions">
-                  <button
-                    type="button"
-                    onClick={() => navigate("Integrations")}
-                  >
-                    <Tray />
-                    Import from account
-                  </button>
-                </div>
-                <h3>Enter a request manually</h3>
-                <p>
-                  Start with a client message. You can review the questions and
-                  design examples before sharing anything.
-                </p>
-                <label>
-                  Project name
-                  <input required name="title" maxLength={100} />
-                </label>
-                <label>
-                  Client or business name
-                  <input required name="client" maxLength={100} />
-                </label>
-                <label>
-                  Client email
-                  <input required name="email" type="email" />
-                </label>
-                <label>
-                  Industry
-                  <input
-                    name="industry"
-                    list="industry-suggestions"
-                    maxLength={60}
-                    placeholder="Any industry, or leave blank to infer"
-                  />
-                  <datalist id="industry-suggestions">
-                    {me.industries.map((i) => (
-                      <option key={i} value={i} />
-                    ))}
-                  </datalist>
-                </label>
-                <label>
-                  Original request
-                  <textarea
-                    id="new-project-request"
-                    defaultValue={mailText}
-                    placeholder="Paste your client’s original message…"
-                    required
-                    name="text"
-                    maxLength={5000}
-                  />
-                </label>
-                <ChatUpload
-                  append={(addition) => {
-                    const field = document.querySelector<HTMLTextAreaElement>(
-                      "#new-project-request",
-                    );
-                    if (field) field.value = joinChat(field.value, addition);
-                  }}
-                />
-                <p>
-                  Saves this request and contact information until project
-                  deletion. Remove sensitive details first.
-                </p>
-                <button disabled={busy} className="primary">
-                  Save and open project
-                </button>
-              </form>
-            ) : page === "Project" && current ? (
+              </>
+            ) : page === "New" ? null : page === "Project" && current ? (
               <>
                 <div className="row">
                   <div>

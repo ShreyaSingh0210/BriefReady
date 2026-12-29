@@ -17,7 +17,7 @@ async function run(busy: string, action: () => Promise<void>) {
     set({ busy: undefined });
   }
 }
-export default function RequestInput() {
+export default function RequestInput({ tools }: { tools?: React.ReactNode }) {
   const [retryable, setRetryable] = useState(false);
   function connect() {
     return run("Connecting to the API…", async () => {
@@ -55,7 +55,7 @@ export default function RequestInput() {
   return (
     <>
       <form
-        className="request"
+        className={tools ? "request guestRequest" : "request"}
         onSubmit={(e) => {
           e.preventDefault();
           if (server && text.trim() && !tooLong)
@@ -72,11 +72,18 @@ export default function RequestInput() {
             );
         }}
       >
+        {tools}
         <TextArea
           label={
             <>
-              <FileText />
-              Client request
+              {tools ? (
+                <>Paste client&apos;s request</>
+              ) : (
+                <>
+                  <FileText />
+                  Client request
+                </>
+              )}
             </>
           }
           error={
@@ -104,11 +111,16 @@ export default function RequestInput() {
               Load sample
             </Button>
           }
+          aria-label="Client request"
           id="request"
           value={text}
           disabled={!!busy && !!server}
           aria-describedby="notice counter"
-          placeholder="Paste a client email, chat message, or project request here…"
+          placeholder={
+            tools
+              ? "Add text"
+              : "Paste a client email, chat message, or project request here…"
+          }
           onChange={(e) => edit(e.target.value)}
         />
         <div className="row bottom">
@@ -126,7 +138,8 @@ export default function RequestInput() {
               <LoadingState text={busy} />
             ) : (
               <>
-                Analyze request <ArrowRight />
+                {!tools && "Analyze request"}
+                <ArrowRight />
               </>
             )}
           </Button>

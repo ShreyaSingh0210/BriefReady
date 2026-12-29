@@ -18,17 +18,21 @@ test("four workspace sections retain client projects and message selection", asy
   const nav = page.locator(".rail button[title]");
   await expect(nav).toHaveText([
     "Overview",
-    "Integrations",
+    "New Project",
     "Clients",
     "Settings",
   ]);
   await click("Clients");
   await click("New project");
+  await page
+    .getByPlaceholder("Add text")
+    .fill("A website for a clinic with appointment scheduling");
+  await click("Send request");
   await page.getByLabel("Project name").fill("Appointment system");
   await page.getByLabel("Client or business name").fill("North Clinic");
   await page.getByLabel("Client email").fill("test@example.org");
   await page
-    .getByLabel("Original request")
+    .getByPlaceholder("Add text")
     .fill("A website for a clinic with appointment scheduling");
   await click("Save and open project");
   await expect(page.getByLabel("Client request")).toHaveValue(/clinic/);
@@ -38,7 +42,19 @@ test("four workspace sections retain client projects and message selection", asy
   await expect(
     page.getByText("Appointment system", { exact: true }).first(),
   ).toBeVisible();
-  await click("Integrations");
+  await click("New Project");
+  await click("Add");
+  const choices = page.locator(".requestMenu button");
+  await expect(choices).toHaveText(["Plugins", "Images"]);
+  await page.keyboard.press("Enter");
+  await expect(choices).toHaveText(["Gmail Connection", "Webhook"]);
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Add", exact: true }),
+  ).toBeFocused();
+  await click("Add");
+  await click("Plugins");
+  await click("Gmail Connection");
   await click("Select messages");
   await expect(
     page.getByRole("combobox", { name: "Filter", exact: true }),
@@ -54,7 +70,7 @@ test("four workspace sections retain client projects and message selection", asy
     await click("Menu");
     await expect(nav).toHaveText([
       "Overview",
-      "Integrations",
+      "New Project",
       "Clients",
       "Settings",
     ]);

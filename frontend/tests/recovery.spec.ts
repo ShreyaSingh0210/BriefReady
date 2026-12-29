@@ -18,7 +18,9 @@ test("extraction outage preserves source and supports manual review and draft", 
   });
   await page.goto("/");
   await page.getByLabel("Client request").fill("Need a logo");
-  await page.getByText("Analyze request").click();
+  await page
+    .getByRole("button", { name: "Analyze request", exact: true })
+    .click();
   await page.getByText("Continue manually").click();
   await expect(page.locator(".original")).toHaveText("Need a logo");
   await page.getByText("Add requirement").click();
@@ -58,7 +60,9 @@ test("keeps input while reconnecting to the API", async ({ page }) => {
   await expect(page.getByText("API offline")).toBeVisible();
   const input = page.getByLabel("Client request");
   await input.fill("Preserve this request");
-  await expect(page.getByText("Analyze request")).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Analyze request", exact: true }),
+  ).toBeEnabled();
   await expect(input).toHaveValue("Preserve this request");
   expect(calls).toBe(2);
 });

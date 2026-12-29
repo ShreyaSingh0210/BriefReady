@@ -71,7 +71,12 @@ for (const guest of [true, false])
         await page.getByLabel("Workspace name").fill("Studio");
         await click("Create Workspace");
       }
-      await click("Add plugin");
+      if (guest) {
+        await click("Add");
+        await click("Plugins");
+        await click("Gmail Connection");
+      } else await click("Add plugin");
+      if (!guest) await click("Gmail Connection");
       await click("Connect Gmail");
       await click("Choose Google account");
       await click("Search messages");
@@ -88,7 +93,9 @@ for (const guest of [true, false])
       ).toHaveValue("Private example one");
       expect(sent).toEqual([]);
       if (!guest) return;
-      await click("Add plugin");
+      await click("Add");
+      await click("Plugins");
+      await click("Gmail Connection");
       await expect(
         page.getByRole("button", { name: "Choose Google account" }),
       ).toBeVisible();
@@ -107,7 +114,8 @@ test("public Gmail window closes even in an open guest tab", async ({
     sessionStorage.setItem("briefready.workspace", "Test workspace"),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "Add plugin", exact: true }).click();
+  for (const name of ["Add", "Plugins", "Gmail Connection"])
+    await page.getByRole("button", { name, exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Connect Gmail" }),
   ).toBeVisible();

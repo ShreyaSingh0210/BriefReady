@@ -30,8 +30,11 @@ test("workspace navigation, editable form, autosave, preview isolation and revok
   await page.getByLabel("Workspace name").fill("Studio North");
   await click("Create Workspace");
   await page.getByRole("heading", { name: /Welcome back/ }).waitFor();
-  await click("Integrations");
-  await page.getByText("Gmail", { exact: true }).first().waitFor();
+  await click("New Project");
+  await click("Add");
+  await click("Plugins");
+  await click("Gmail Connection");
+  await page.getByRole("heading", { name: "Gmail Connection" }).waitFor();
   await shot("integrations");
   await click("Select messages");
   await page.locator("summary").filter({ hasText: "Sandbox" }).click();

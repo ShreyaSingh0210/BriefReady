@@ -5,7 +5,7 @@ for (const [industry, index, question, cta] of [
   [
     "Metrology",
     2,
-    "What should this project achieve",
+    "What outcome would make this project a success",
     "Calibration laboratory",
   ],
 ] as const) {
@@ -29,6 +29,7 @@ for (const [industry, index, question, cta] of [
       await page.locator('input[name="briefs"]').check();
       await click("Create Workspace");
       await click("Add plugin");
+      await click("Gmail Connection");
       await click("Select messages");
       await page.locator("summary").filter({ hasText: "Sandbox" }).click();
       await page

@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { GmailPicker, gmailAvailable } from "./GmailPicker";
-import { Plus, ImagePlus, Mail } from "lucide-react";
+import RequestInput from "../components/request/RequestInput";
+import { RequestTools, type RequestMenu } from "./RequestTools";
 import { Channels } from "./Channels";
 import { ChatUpload, joinChat } from "./ChatUpload";
 import { api } from "./service";
 import { useProject } from "../store/projectStore";
 export default function GuestPlugins() {
   const [page, go] = useState(location.hash === "#guest-inbox" ? "Select" : "");
+  const [menu, setMenu] = useState<RequestMenu>("");
+  const [provider, setProvider] = useState<"gmail" | "webhook">("gmail");
   const [filter, pick] = useState("All");
   const [notice, say] = useState("");
   const [error, warn] = useState("");
@@ -14,6 +16,7 @@ export default function GuestPlugins() {
   function navigate(target: string) {
     warn("");
     say("");
+    setMenu("");
     go(target);
     if (location.hash === "#guest-inbox")
       history.replaceState(null, "", location.pathname + location.search);
@@ -39,85 +42,67 @@ export default function GuestPlugins() {
       className="guestPlugins hub"
       aria-label="Guest communication plugins"
     >
-      <div className="actions">
-        {gmailAvailable && (
-          <button
-            type="button"
-            aria-expanded={page === "Agent"}
-            disabled={!!busy}
-            onClick={() => navigate(page === "Agent" ? "" : "Agent")}
-          >
-            <Mail /> Gmail AI Agent
-          </button>
-        )}
-        <button disabled={!!busy} onClick={() => navigate("Integrations")}>
-          <Plus />
-          Add plugin
-        </button>
-        <button disabled={!!busy} onClick={() => navigate("Import")}>
-          <ImagePlus />
-          Upload chat
-        </button>
-        {page && <button onClick={() => navigate("")}>Close plugins</button>}
-      </div>
-      {!page && gmailAvailable && (
-        <p>
-          Connect Gmail to turn a client email into requirements and a
-          questionnaire, or enter a request below.
-        </p>
-      )}
-      {page === "Agent" ? (
-        <GmailPicker
-          append={add}
-          context={{ guest: true, projects: [], open: async () => {} }}
-        />
-      ) : page === "Import" ? (
-        <div className="panel">
-          <h2>Import a conversation</h2>
-          <p>
-            Paste text into Client request or choose a downloaded email or chat
-            export.
-          </p>
-          <ChatUpload append={add} />
-        </div>
-      ) : (
-        page && (
-          <>
-            <p>
-              Guest access is temporary and shared by tabs in this browser.
-              Connecting redirects to the provider and may clear unsaved text.
-            </p>
-            <button
-              onClick={async () => {
-                try {
-                  await api("guest-end", { action: "end" });
-                  navigate("");
-                  say(
-                    "Guest inbox cleared. Remove any app permissions in the provider account too.",
-                  );
-                } catch (e) {
-                  warn((e as Error).message);
-                }
+      <div
+        hidden={!!page}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setMenu("");
+        }}
+      >
+        <h1>New Project</h1>
+        <RequestInput
+          tools={
+            <RequestTools
+              menu={menu}
+              setMenu={setMenu}
+              disabled={!!busy}
+              navigate={(target) => {
+                setProvider(target === "Webhook" ? "webhook" : "gmail");
+                pick("All");
+                navigate("Integrations");
               }}
-            >
-              Clear guest inbox
-            </button>
-            <Channels
-              key={page + filter}
-              manage={page === "Integrations"}
-              historyDays={1}
-              projects={[]}
-              guest={add}
-              initialFilter={filter}
-              navigate={navigate}
-              openInbox={(channel) => {
-                pick(channel);
-                navigate("Select");
-              }}
-              onProject={async () => {}}
             />
-          </>
-        )
+          }
+        />
+        {menu === "images" && <ChatUpload append={add} />}
+      </div>
+      {page && (
+        <>
+          <button onClick={() => navigate("")}>Back to New Project</button>
+          <p>
+            Guest access is temporary and shared by tabs in this browser.
+            Connecting redirects to the provider and may clear unsaved text.
+          </p>
+          <button
+            onClick={async () => {
+              try {
+                await api("guest-end", { action: "end" });
+                navigate("");
+                say(
+                  "Guest inbox cleared. Remove any app permissions in the provider account too.",
+                );
+              } catch (e) {
+                warn((e as Error).message);
+              }
+            }}
+          >
+            Clear guest inbox
+          </button>
+          <Channels
+            key={page + filter}
+            provider={provider}
+            manage={page === "Integrations"}
+            historyDays={1}
+            projects={[]}
+            guest={add}
+            initialFilter={filter}
+            navigate={navigate}
+            openInbox={(channel) => {
+              pick(channel);
+              navigate("Select");
+            }}
+            onProject={async () => {}}
+          />
+        </>
       )}
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}

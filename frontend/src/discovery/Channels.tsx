@@ -1,6 +1,7 @@
+import CopyButton from "../components/brief/CopyButton";
 import { gmailAvailable, GmailPicker } from "./GmailPicker";
 import { useState, useEffect } from "react";
-import { Mail } from "lucide-react";
+import { Mail, Webhook } from "lucide-react";
 import { api, type Item } from "./service";
 const labels = [
   "NEW_PROJECT_REQUEST",
@@ -48,6 +49,7 @@ type Connection = {
 };
 const names: Record<string, string> = {
   gmail: "Gmail",
+  webhook: "Incoming webhook",
 };
 const examples = [
   "Hi, I own a cafe called Bean House. I need a website that shows our menu and allows customers to reserve tables. I prefer warm colors.",
@@ -57,6 +59,7 @@ const examples = [
   "Hello, how are you?",
 ];
 export function Channels({
+  provider = "gmail",
   manage,
   guest,
   onMail,
@@ -67,6 +70,7 @@ export function Channels({
   projects,
   onProject,
 }: {
+  provider?: "gmail" | "webhook";
   manage: boolean;
   onMail?: (text: string) => void;
   guest?: (text: string) => void;
@@ -86,6 +90,7 @@ export function Channels({
     [selected, pick] = useState<string[]>([]),
     [filter, choose] = useState(initialFilter),
     [example, change] = useState(examples[0]);
+  const [hookKey, showKey] = useState("");
   const endpoint = guest ? "guest-channels" : "channels";
   const readAction = manage ? "summary" : "list";
   useEffect(() => {
@@ -103,7 +108,7 @@ export function Channels({
     [day, date] = useState(""),
     [activeThread, show] = useState("");
   const cards = data?.connections
-    .filter((c) => Object.hasOwn(names, c.channel))
+    .filter((c) => c.channel === provider)
     .filter(
       (c) =>
         !(
@@ -113,8 +118,7 @@ export function Channels({
           !c.configured
         ),
     );
-  const messages =
-    data?.messages?.filter((m) => Object.hasOwn(names, m.channel)) || [];
+  const messages = data?.messages?.filter((m) => m.channel === provider) || [];
   const filtered = messages.filter(
     (m) =>
       ["All", m.channel, m.status, m.verdict.classification].includes(filter) &&
@@ -139,11 +143,14 @@ export function Channels({
     try {
       const project = action === "import" || action === "link";
       const result = await api<{
+        webhookKey?: string;
         url?: string;
         warning?: string;
         id: string;
         text: string;
       }>(project ? "studio" : endpoint, { action, ...values });
+      if (result.webhookKey) showKey(result.webhookKey);
+      if (action === "disconnect") showKey("");
       if (result.url) {
         location.assign(result.url);
         return;
@@ -169,7 +176,7 @@ export function Channels({
   }
   return (
     <section>
-      <h1>Integrations</h1>
+      <h1>{provider === "gmail" ? "Gmail Connection" : "Webhook"}</h1>
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Working…</p>}
       <div className="actions">
@@ -208,7 +215,7 @@ export function Channels({
               Pause all connections
             </button>
           )}
-          {gmailAvailable && (guest || onMail) && (
+          {provider === "gmail" && gmailAvailable && (guest || onMail) && (
             <GmailPicker
               append={(guest || onMail)!}
               context={{ guest: !!guest, projects, open: onProject }}
@@ -247,13 +254,70 @@ export function Channels({
                 >
                   <div className="row">
                     <h2>
-                      <Mail /> Email &middot; <span>Gmail</span>
+                      {c.channel === "webhook" ? <Webhook /> : <Mail />}
+                      {c.channel === "gmail" ? (
+                        <>
+                          Email · <span>Gmail</span>
+                        </>
+                      ) : (
+                        names[c.channel]
+                      )}
                     </h2>
                   </div>
                   <button type="button" onClick={() => openInbox(c.channel)}>
                     Open {names[c.channel]} inbox
                   </button>
-                  {c.identity && (
+                  {c.channel === "webhook" && c.identity && (
+                    <>
+                      <label>
+                        Endpoint
+                        <input
+                          readOnly
+                          value={
+                            new URL(
+                              (import.meta.env.VITE_API_URL || "/api").replace(
+                                /\/+$/,
+                                "",
+                              ) +
+                                "/incoming/" +
+                                c.identity,
+                              location.origin,
+                            ).href
+                          }
+                          onFocus={(e) => e.target.select()}
+                        />
+                      </label>
+                      {hookKey && (
+                        <>
+                          <label>
+                            Private key · copy before leaving
+                            <input
+                              type="password"
+                              readOnly
+                              autoComplete="off"
+                              value={hookKey}
+                              onFocus={(e) => e.target.select()}
+                            />
+                          </label>
+                          <CopyButton label="Copy private key" text={hookKey} />
+                          <button type="button" onClick={() => showKey("")}>
+                            Hide key permanently
+                          </button>
+                        </>
+                      )}
+                      <details>
+                        <summary>Setup instructions</summary>
+                        <p>
+                          Use a trusted connector that can POST JSON with a
+                          Bearer token. Set the token to your private key.
+                          Include external (unique message ID), sender, thread
+                          and text as strings. Disconnect and reconnect to
+                          replace a lost key.
+                        </p>
+                      </details>
+                    </>
+                  )}
+                  {c.identity && c.channel !== "webhook" && (
                     <p>
                       {c.identity} ·{" "}
                       {c.canSend ? "Approved replies enabled" : "Incoming only"}
@@ -261,8 +325,9 @@ export function Channels({
                   )}
                   <strong>{c.state}</strong>
                   <p>
-                    Google authorization required. Read-only inbox access.
-                    Sending permission is separate.
+                    {c.channel === "webhook"
+                      ? "Receive text from other platforms using a compatible connector. Incoming only."
+                      : "Google authorization required. Read-only inbox access. Sending permission is separate."}
                   </p>
                   {!c.configured && (
                     <p>
@@ -273,75 +338,81 @@ export function Channels({
                   {c.last && (
                     <p>Last check {new Date(c.last * 1000).toLocaleString()}</p>
                   )}
-                  {c.configured && historyDays > 0 && (
-                    <>
-                      {c.channel === "gmail" && (
-                        <>
-                          <label>
-                            Sync interval
-                            <select
-                              name="interval"
-                              defaultValue={c.config?.interval || 300}
-                            >
-                              {[120, 300, 900].map((n) => (
-                                <option value={n} key={n}>
-                                  {n / 60} minutes
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label>
-                            Gmail label ID
-                            <input
-                              name="label"
-                              defaultValue={c.config?.label || "INBOX"}
-                            />
-                          </label>
-                          <label>
-                            Initial import
-                            <select name="history">
-                              <option value="0">New messages only</option>
-                              <option value="1">Last day</option>
-                              <option value="7">Last week</option>
-                            </select>
-                          </label>
-                          {["allow", "block"].map((k) => (
-                            <label key={k}>
-                              {k} addresses, comma separated
+                  {c.configured &&
+                    historyDays > 0 &&
+                    !(c.channel === "webhook" && c.config) && (
+                      <>
+                        {c.channel === "gmail" && (
+                          <>
+                            <label>
+                              Sync interval
+                              <select
+                                name="interval"
+                                defaultValue={c.config?.interval || 300}
+                              >
+                                {[120, 300, 900].map((n) => (
+                                  <option value={n} key={n}>
+                                    {n / 60} minutes
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                            <label>
+                              Gmail label ID
                               <input
-                                name={k}
-                                defaultValue={c.config?.[
-                                  k as "allow" | "block"
-                                ]?.join(",")}
+                                name="label"
+                                defaultValue={c.config?.label || "INBOX"}
                               />
                             </label>
-                          ))}
-                          {!guest && (
                             <label>
-                              <input type="checkbox" name="sending" />
-                              Request permission for individually approved Gmail
-                              replies
+                              Initial import
+                              <select name="history">
+                                <option value="0">New messages only</option>
+                                <option value="1">Last day</option>
+                                <option value="7">Last week</option>
+                              </select>
                             </label>
-                          )}
-                        </>
-                      )}
-                      <label>
-                        <input name="consent" type="checkbox" required />I
-                        authorize importing and storing eligible messages.
-                      </label>
-                      <button value="connect">
-                        {c.config ? "Reconnect" : "Connect"}
-                      </button>
-                      {!guest && c.config && c.channel === "gmail" && (
-                        <button value="configure">Save sync settings</button>
-                      )}
-                    </>
-                  )}
+                            {["allow", "block"].map((k) => (
+                              <label key={k}>
+                                {k} addresses, comma separated
+                                <input
+                                  name={k}
+                                  defaultValue={c.config?.[
+                                    k as "allow" | "block"
+                                  ]?.join(",")}
+                                />
+                              </label>
+                            ))}
+                            {!guest && (
+                              <label>
+                                <input type="checkbox" name="sending" />
+                                Request permission for individually approved
+                                Gmail replies
+                              </label>
+                            )}
+                          </>
+                        )}
+                        <label>
+                          <input name="consent" type="checkbox" required />I
+                          authorize importing and storing eligible messages.
+                        </label>
+                        <button value="connect">
+                          {c.channel === "webhook"
+                            ? "Create incoming webhook"
+                            : c.config
+                              ? "Reconnect"
+                              : "Connect"}
+                        </button>
+                        {!guest && c.config && c.channel === "gmail" && (
+                          <button value="configure">Save sync settings</button>
+                        )}
+                      </>
+                    )}
                   {c.config && (
                     <div className="actions">
                       {[
                         c.state === "Paused" ? "resume" : "pause",
-                        "sync",
+                        ...(provider === "gmail" ? ["sync"] : []),
                         "disconnect",
                       ].map((a) => (
                         <button
@@ -374,10 +445,11 @@ export function Channels({
             requires separate approval.
           </p>
           {data?.connections
-            .filter((c) => Object.hasOwn(names, c.channel))
+            .filter((c) => c.channel === provider)
             .filter(
               (c) =>
                 c.config &&
+                provider === "gmail" &&
                 c.state !== "Paused" &&
                 (filter === "All" || filter === c.channel),
             )
@@ -409,11 +481,13 @@ export function Channels({
                 <label>
                   Simulated channel
                   <select name="channel">
-                    {Object.entries(names).map(([k, n]) => (
-                      <option value={k} key={k}>
-                        {n}
-                      </option>
-                    ))}
+                    {Object.entries(names)
+                      .filter(([key]) => key === provider)
+                      .map(([k, n]) => (
+                        <option value={k} key={k}>
+                          {n}
+                        </option>
+                      ))}
                   </select>
                 </label>
                 <label>
@@ -481,7 +555,7 @@ export function Channels({
               >
                 {[
                   "All",
-                  ...Object.keys(names),
+                  provider,
                   "Needs review",
                   "Ignored",
                   "Selected",

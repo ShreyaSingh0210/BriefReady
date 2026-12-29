@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   PanelLeft,
-  Plug,
   ArrowUpRight,
   Search,
   Users,
@@ -12,7 +11,7 @@ import {
 import type { Account, Item } from "./service";
 const sections = [
   ["Overview", LayoutGrid],
-  ["Integrations", Plug],
+  ["New Project", Plus],
   ["Clients", Users],
   ["Settings", Settings],
 ] as const;
@@ -48,7 +47,7 @@ export function Rail({
           aria-label={label}
           key={label}
           aria-pressed={page === label}
-          onClick={() => navigate(label)}
+          onClick={() => navigate(label === "New Project" ? "New" : label)}
           disabled={busy}
         >
           <Icon size={18} />

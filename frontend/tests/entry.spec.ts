@@ -23,6 +23,8 @@ test("galaxy documents orbit and rotate then signup and workspace lead to the cl
   await expect(page.getByText("Studio North")).toBeVisible();
   await page.reload();
   await page.getByText("New project", { exact: true }).click();
+  await page.getByPlaceholder("Add text").fill("Create a bakery website");
+  await page.getByRole("button", { name: "Send request" }).click();
   await page.getByLabel("Project name").fill("Bake shop");
   await page
     .getByLabel("Industry", { exact: true })
@@ -30,7 +32,7 @@ test("galaxy documents orbit and rotate then signup and workspace lead to the cl
   await page.getByLabel("Client or business name").fill("Cakes");
   await page.getByLabel("Client email").fill(`cakes${Date.now()}@example.com`);
   await page
-    .getByLabel("Original request")
+    .getByPlaceholder("Add text")
     .fill("A website for a bakery with cakes");
   await page.getByText("Save and open project").click();
   await expect(page.getByLabel("Client request")).toHaveValue(
@@ -47,7 +49,11 @@ test("galaxy documents orbit and rotate then signup and workspace lead to the cl
   await client.getByLabel("Verification code").fill(code());
   await client.getByText("Verify", { exact: true }).click();
   await client.getByText(/Round 1 of/).waitFor();
-  for (let i = 0; i < 3; i++) {
+  for (
+    let i = 0;
+    i < 8 && (await client.getByText(/Round \d+ of/).count());
+    i++
+  ) {
     for (const field of await client.locator("input").all())
       await field.fill("Yes");
     await client.getByText("Continue", { exact: true }).click();

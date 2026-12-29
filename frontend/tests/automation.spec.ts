@@ -107,7 +107,14 @@ for (const mode of ["self", "guest", "workspace", "selected"]) {
       await page.getByLabel("Save conversation history").selectOption("7");
       await click("Create Workspace");
     }
-    await click(mode === "selected" ? "Gmail AI Agent" : "Add plugin");
+    if (mode === "workspace") {
+      await click("Add plugin");
+      await click("Gmail Connection");
+    } else {
+      await click("Add");
+      await click("Plugins");
+      await click("Gmail Connection");
+    }
     await click("Connect Gmail");
     await click("Choose Google account");
     expect(history).toBe(0);

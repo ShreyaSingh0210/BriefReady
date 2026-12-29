@@ -23,7 +23,9 @@ async function run(page: Page, name: string) {
   await page.goto("/");
   await page.getByText("Offline demo").waitFor();
   await page.getByLabel("Client request").fill(text);
-  await page.getByText("Analyze request").press("Enter");
+  await page
+    .getByRole("button", { name: "Analyze request", exact: true })
+    .press("Enter");
 }
 async function fits(page: Page) {
   expect(
@@ -74,7 +76,9 @@ test("rate limit retains original and permits retry", async ({ page }) => {
   await run(page, "limit");
   await expect(page.getByRole("alert")).toContainText("Try again");
   await expect(page.getByLabel("Client request")).toHaveValue(cases.limit.text);
-  await expect(page.getByText("Analyze request")).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Analyze request", exact: true }),
+  ).toBeEnabled();
 });
 test("Hinglish source and keyboard selection", async ({ page }) => {
   await run(page, "hinglish");
@@ -96,7 +100,9 @@ test("mobile two of five, budget revision, reset cancellation", async ({
   });
   await page.goto("/");
   await page.getByText("Load sample").click();
-  await page.getByText("Analyze request").click();
+  await page
+    .getByRole("button", { name: "Analyze request", exact: true })
+    .click();
   await page.getByText("Generate brief").click();
   const input = page.locator("#replyText");
   await expect(input).toBeVisible();
@@ -140,7 +146,10 @@ test("mobile progress, single submission, reply limit and timeout recovery", asy
   });
   await page.goto("/");
   await page.getByText("Load sample").click();
-  const button = page.getByText("Analyze request");
+  const button = page.getByRole("button", {
+    name: "Analyze request",
+    exact: true,
+  });
   await button.press("Enter");
   await expect(page.getByRole("status")).toContainText("Extracting");
   await fits(page);
