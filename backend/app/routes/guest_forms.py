@@ -50,7 +50,7 @@ def draft(b):
     if not text or not name:
         fail("Enter a request and a client or business name.", 422)
     industry = classify(text)
-    form = questionnaire(industry, text)
+    form = questionnaire(industry, text, name)
     for q in form["questions"]:
         q["kind"] = "select" if q["options"] else "text"
     concepts = project_concepts(industry, form["product"], text, name)

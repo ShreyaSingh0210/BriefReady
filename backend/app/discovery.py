@@ -5,6 +5,7 @@ from collections import Counter
 from math import log, sqrt
 
 from app.design import design_mode
+from app.work_questions import work_questions
 
 # Profile vocabulary, decision, choices, positive follow-ups, example product
 profiles = {
@@ -110,12 +111,15 @@ def classify(text):
     )
 
 
-def questionnaire(industry, text):
+def questionnaire(industry, text, client=""):
     _, gate, follow, product = profiles.get(industry, profiles["General business"])
     web = design_mode(text) == "website"
+    service, core, context = work_questions(industry, text, client, web)
     if not web:
-        gate = "Do you have existing brand guidelines?"
-        follow = "Which colours or typefaces must stay?|Which assets can you share?"
+        gate = "Are there existing materials or systems we must work with?"
+        follow = (
+            "Which files, tools or standards are essential, and who can provide access?"
+        )
     questions = []
 
     def add(key, label, choices="", condition=""):
@@ -128,24 +132,40 @@ def questionnaire(industry, text):
             }
         )
 
-    if not re.search(
-        r"\b(?:main goal|objective|purpose) (?:is|:)", text, re.IGNORECASE
+    def mentions(pattern):
+        return re.search(pattern, text, re.IGNORECASE)
+
+    if not mentions(
+        r"\b(?:main goal|objective|purpose|goal)\s*(?:is\b|:)|\b(?:aim|goal) is to"
+    ):
+        if web:
+            add(
+                "goal",
+                "What should visitors do first?",
+                "Explore services|Place an order|Book a visit|Get in touch",
+            )
+        elif service != "growth":
+            add("goal", "What outcome would make this project a success?")
+    if not mentions(
+        r"target (?:audience|customers)\s*(?:is|are|:)|our customers are|aimed at"
     ):
         add(
-            "goal",
-            "What should visitors do first?",
-            "Explore services|Place an order|Book a visit|Get in touch",
+            "audience",
+            "Who are your main customers?"
+            if web
+            else "Who is this work for, and what do they need most?",
         )
-    if not re.search(
-        r"target (?:audience|customers)|our customers are", text, re.IGNORECASE
-    ):
-        add("audience", "Who are your main customers?")
-    add("offer", "What should we feature first?")
-    add(
-        "branding",
-        "What visual direction suits your brand?",
-        "Editorial|Catalogue|Studio|Use our existing brand",
-    )
+    for i, label in enumerate(core):
+        add(f"{service}_{i}", label)
+    for i, label in enumerate(context):
+        add(f"context_{i}", label)
+    if web:
+        add("offer", "What should we feature first?")
+        add(
+            "branding",
+            "What visual direction suits your brand?",
+            "Editorial|Catalogue|Studio|Use our existing brand",
+        )
     known = (
         web
         and industry == "Bakery"
@@ -169,25 +189,31 @@ def questionnaire(industry, text):
                 "Yes|No" if q.startswith(("Can ", "Should ", "Are ")) else "",
                 "" if known else "gate",
             )
-    if not re.search(r"\bbudget.{0,24}\d|[$₹€£]\s*\d", text, re.IGNORECASE):
+    if not mentions(
+        r"\bbudget.{0,24}\d|[$₹€£]\s*\d|\b(?:usd|inr|rs\.?)\s*\d|\d+\s*(?:rupees|dollars)"
+    ):
         add("budget", "What budget range should we work within?")
-    if not re.search(r"(deadline|launch|due|deliver).{0,28}\d", text, re.IGNORECASE):
-        add("timeline", "When do you need to launch?")
-    add(
-        "content",
-        "Who will supply the text and photographs?",
-        "Our team|Freelancer|Shared",
-    )
-    add("success", "What must work before you sign off?")
-    if not web:
-        for q in questions:
-            if q["id"] == "goal":
-                q.update(
-                    label="What should this project achieve for your business?",
-                    options=[],
-                )
-            if q["id"] == "offer":
-                q.update(label="Where will the finished design be used?")
+    if not mentions(
+        r"(?:deadline|launch|due|deliver|ready by|finish by|needed by|complete by).{0,28}\d|\b(?:within|by|before|in) (?:\d+ (?:days?|weeks?|months?)|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|\w+ \d{1,2}\b)"
+    ):
+        add(
+            "timeline",
+            "When do you need to launch?"
+            if web
+            else "When do you need the first draft and final delivery?",
+        )
+    if web:
+        add(
+            "content",
+            "Who will supply the text and photographs?",
+            "Our team|Freelancer|Shared",
+        )
+        add("success", "What must work before you sign off?")
+    else:
+        add(
+            "success",
+            "Who signs off on the work, and how many revision rounds should we plan for?",
+        )
     return {
         "questions": questions,
         "styles": sorted(styles, key=scores(text, styles).get, reverse=True),

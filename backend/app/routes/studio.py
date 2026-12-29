@@ -205,7 +205,7 @@ def validate_form(content):
 
 def initial(db, p):
     text = read(p.request)
-    base = questionnaire(p.industry, text)
+    base = questionnaire(p.industry, text, p.client)
     synthesis.personalize(base, p.industry, text)
     follow_up(
         base,

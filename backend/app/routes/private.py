@@ -680,7 +680,7 @@ def workspace(b: Action, req: Request, res: Response):
                         "Enter a public industry name without links or contact details.",
                         400,
                     )
-                questions = questionnaire(industry, read(p.request))
+                questions = questionnaire(industry, read(p.request), p.client)
                 history = rows(
                     db,
                     messages,
