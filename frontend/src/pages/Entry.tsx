@@ -1,3 +1,4 @@
+import { Sunset } from "./BriefReadyIntro";
 import Hub from "../discovery/Hub";
 import { api, load, type Account } from "../discovery/service";
 import { useEffect, useState } from "react";
@@ -136,6 +137,7 @@ export default function Entry() {
   }
   return (
     <main className="entry">
+      <Sunset />
       <div className="identity">
         <Logo />
         <h1>
@@ -143,7 +145,6 @@ export default function Entry() {
           <br />
           into <em>understanding.</em>
         </h1>
-        <Waves />
       </div>
       <div className="access">
         <form key={step} noValidate onSubmit={submit}>
@@ -300,26 +301,5 @@ export default function Entry() {
         </form>
       </div>
     </main>
-  );
-}
-export function Waves() {
-  return (
-    <svg
-      className="waves"
-      aria-hidden="true"
-      viewBox="0 0 800 350"
-      preserveAspectRatio="none"
-    >
-      {Array.from({ length: 48 }, (_, i) => (
-        <path
-          key={i}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={i % 12 === 0 ? 2 : 0.8}
-          opacity={0.15 + i / 90}
-          d={`M-5 ${40 + i * 5} C250 ${370 - i * 6} 410 ${-180 + i * 9} 810 ${210 - i * 3}`}
-        />
-      ))}
-    </svg>
   );
 }

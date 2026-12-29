@@ -30,25 +30,17 @@ type Identity = {
 function google() {
   return (window as Window & { google?: Identity }).google?.accounts.oauth2;
 }
-type Part = {
-  mimeType: string;
-  filename?: string;
-  body?: { data?: string };
-  parts?: Part[];
-  headers?: { name: string; value: string }[];
-};
-function plain(p: Part): string {
-  if (p.filename || p.mimeType.startsWith("message/")) return "";
-  if (p.mimeType === "text/plain" && p.body?.data) {
-    const bin = atob(p.body.data.replace(/-/g, "+").replace(/_/g, "/"));
-    return new TextDecoder()
-      .decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)))
-      .trim();
-  }
-  return p.parts?.map(plain).filter(Boolean).join("\n") || "";
-}
+import { plain, type Part } from "./gmailText";
+import { AutoInbox, type AccountContext } from "./AutoInbox";
+import { sendScope, type Session } from "./gmailAutomation";
 type Row = { id: string; label: string };
-export function GmailPicker({ append }: { append: (text: string) => void }) {
+export function GmailPicker({
+  append,
+  context,
+}: {
+  append: (text: string) => void;
+  context?: AccountContext;
+}) {
   const [closed, setClosed] = useState(ended);
   const [ready, setReady] = useState(!!google()),
     [error, warn] = useState(""),
@@ -161,8 +153,10 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
             )
               return failed();
             current.token = g.access_token;
-            current.until =
-              Date.now() + Math.min(1800, Number(g.expires_in)) * 1000;
+            current.until = Math.min(
+              cutoff,
+              Date.now() + Math.min(1800, Number(g.expires_in)) * 1000,
+            );
             wait(false);
             setConnected(true);
           },
@@ -171,6 +165,46 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
     } catch {
       failed();
     }
+  }
+  function enableSend(): Promise<Session> {
+    const current = session.current;
+    return new Promise((resolve, reject) => {
+      const oauth = google();
+      const denied = () =>
+        reject(
+          Error("Sending access was not granted. No invitation was sent."),
+        );
+      if (!oauth || ended() || !current.token || current.until <= Date.now())
+        return denied();
+      oauth
+        .initTokenClient({
+          client_id: clientId,
+          scope: scope + " " + sendScope,
+          prompt: "select_account",
+          include_granted_scopes: false,
+          error_callback: denied,
+          callback: (g) => {
+            if (
+              ended() ||
+              current.controller.signal.aborted ||
+              !g.access_token ||
+              !g.scope?.split(" ").includes(sendScope) ||
+              !g.scope.split(" ").includes(scope) ||
+              !Number(g.expires_in)
+            )
+              return denied();
+            resolve({
+              token: g.access_token,
+              controller: current.controller,
+              until: Math.min(
+                current.until,
+                Date.now() + Number(g.expires_in) * 1000,
+              ),
+            });
+          },
+        })
+        .requestAccessToken();
+    });
   }
   async function load(full: boolean) {
     const current = session.current;
@@ -274,9 +308,10 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
           </p>
           <p>
             BriefReady requests read-only access to your mailbox. Search results
-            show senders and subjects. Only selected emails open for review. No
-            sending or automatic analysis. If you choose AI analysis, reviewed
-            request text goes to Groq or Cloudflare.{" "}
+            show senders and subjects. Manual mode reads only your selections.
+            Automatic intake is a separate opt-in. Sending requires additional
+            Google permission. If you choose AI analysis, reviewed request text
+            goes to Groq or Cloudflare.{" "}
             <a href="/privacy.html" target="_blank" rel="noopener noreferrer">
               Privacy policy
             </a>
@@ -312,6 +347,13 @@ export function GmailPicker({ append }: { append: (text: string) => void }) {
           >
             Disconnect Gmail
           </button>
+          {context && (
+            <AutoInbox
+              {...context}
+              session={session.current}
+              enableSend={enableSend}
+            />
+          )}
           <label>
             Search Gmail
             <input

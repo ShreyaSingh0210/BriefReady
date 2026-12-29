@@ -1,46 +1,6 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/space-grotesk";
-:root,
-.entry,
-.opening {
-  color-scheme: dark;
-  --cyan: #89e5ff;
-  --red: #e0123f;
-  --bg: #05090b;
-  --panel: #0b1619;
-  --line: #123f48;
-  --ink: #f2fbfa;
-  --muted: #a5bac0;
-  --accent: var(--cyan);
-  --on-accent: #05090b;
-  --danger: #ff8095;
-  --paper: #134351;
-  --soft: color-mix(in srgb, var(--cyan) 7%, var(--panel));
-  --warning: color-mix(in srgb, var(--red) 12%, var(--panel));
-  --heading: "Space Grotesk Variable", sans-serif;
-  --shadow: 0 14px 48px #0003;
-  --glow: 0 0 22px #89e5ff25;
-  --radius: 16px;
-  --gap: 16px;
-}
-:root[data-theme="day"] {
-  color-scheme: light;
-  --bg: #f7f0dc;
-  --panel: #fffaec;
-  --ink: #111111;
-  --line: #111111;
-  --muted: #49473f;
-  --accent: #111111;
-  --on-accent: var(--cyan);
-  --danger: #a60027;
-  --soft: #f7f0dc;
-  --paper: #fffaec;
-  --shadow: 0 4px 0 #1111;
-  --glow: none;
-}
 body {
-  font-family: "Inter Variable", "Segoe UI", sans-serif;
+  font-family: var(--body);
   color: var(--ink);
   background: var(--bg);
   line-height: 1.55;
@@ -662,7 +622,7 @@ h1 em,
   width: 32px;
   height: 36px;
   margin-right: 10px;
-  filter: drop-shadow(0 0 9px #89e5ff26);
+  filter: drop-shadow(0 0 9px transparent);
 }
 .mode {
   gap: 18px;
@@ -715,7 +675,7 @@ main:has(.request) {
   width: 37%;
   height: auto;
   color: var(--accent);
-  background: radial-gradient(ellipse closest-side, #89e5ff0d, transparent);
+  background: radial-gradient(ellipse closest-side, var(--blush), transparent);
 }
 .request {
   max-width: none;

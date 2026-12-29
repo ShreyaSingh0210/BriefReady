@@ -1,0 +1,69 @@
+@font-face {
+  font-family: "Lora Variable";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./fonts/lora-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Poppins;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/poppins-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Poppins;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/poppins-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Poppins;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/poppins-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Poppins;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/poppins-latin-700-normal.woff2") format("woff2");
+}
+:root {
+  --navy-900: #261c51;
+  --navy-800: #292050;
+  --purple-700: #443169;
+  --purple-500: #654888;
+  --coral: #e78f8a;
+  --peach: #f9d19d;
+  --blush: #fce0d0;
+  --cream: #fcf7eb;
+  --surface: #ffffff;
+  --border: #e8ded3;
+  --ink: var(--navy-900);
+  --bg: var(--cream);
+  --panel: var(--surface);
+  --line: var(--border);
+  --accent: var(--purple-500);
+  --cyan: var(--accent);
+  --on-accent: var(--surface);
+  --muted: #605773;
+  --danger: #a82036;
+  --red: var(--danger);
+  --good: #17653f;
+  --caution: #794506;
+  --paper: var(--cream);
+  --soft: color-mix(in srgb, var(--blush) 34%, var(--surface));
+  --warning: #fff0ed;
+  --electric: var(--purple-500);
+  --violet: var(--purple-700);
+  --heading: "Lora Variable", Georgia, serif;
+  --body: Poppins, Arial, sans-serif;
+  --shadow: 0 8px 24px rgba(38, 28, 81, 0.08);
+  --glow: 0 4px 12px rgba(38, 28, 81, 0.12);
+  --radius: 16px;
+  --gap: 16px;
+  color-scheme: light;
+}
+:root[data-theme="day"] {
+  --soft: var(--cream);
+}

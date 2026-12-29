@@ -2,7 +2,7 @@ import { gmailAvailable, GmailPicker } from "./GmailPicker";
 import { EmailImport } from "./EmailImport";
 import CopyButton from "../components/brief/CopyButton";
 import { useState, useEffect } from "react";
-import { Mail, MessageCircle, Camera, Webhook } from "lucide-react";
+import { Mail, Webhook } from "lucide-react";
 import { api, type Item } from "./service";
 const labels = [
   "NEW_PROJECT_REQUEST",
@@ -50,8 +50,6 @@ type Connection = {
 };
 const names: Record<string, string> = {
   gmail: "Gmail",
-  instagram: "Instagram",
-  whatsapp: "WhatsApp Business",
   webhook: "Incoming webhook",
 };
 const examples = [
@@ -108,16 +106,19 @@ export function Channels({
   const [query, search] = useState(""),
     [day, date] = useState(""),
     [activeThread, show] = useState("");
-  const cards = data?.connections.filter(
-    (c) =>
-      !(
-        gmailAvailable &&
-        (guest || onMail) &&
-        c.channel === "gmail" &&
-        !c.configured
-      ),
-  );
-  const messages = data?.messages || [];
+  const cards = data?.connections
+    .filter((c) => Object.hasOwn(names, c.channel))
+    .filter(
+      (c) =>
+        !(
+          gmailAvailable &&
+          (guest || onMail) &&
+          c.channel === "gmail" &&
+          !c.configured
+        ),
+    );
+  const messages =
+    data?.messages?.filter((m) => Object.hasOwn(names, m.channel)) || [];
   const filtered = messages.filter(
     (m) =>
       ["All", m.channel, m.status, m.verdict.classification].includes(filter) &&
@@ -194,11 +195,11 @@ export function Channels({
         <>
           <p>
             Plugins are optional. Server connections import eligible messages
-            into your private inbox. AI receives nothing until you select
-            messages and approve analysis. Only select messages you have
-            permission to process.{" "}
+            into your private inbox. AI analysis requires your approval or
+            explicit opt-in to automatic Gmail intake. Only select messages you
+            have permission to process.{" "}
             {guest
-              ? "Guest access expires after 30 minutes. Imported messages are encrypted and cleaned up on subsequent requests. Sending is disabled."
+              ? "Guest access expires after 30 minutes. Imported messages are encrypted and cleaned up on subsequent requests. Browser Gmail sends only after separate approval."
               : "Imported messages are encrypted and expire according to your retention period. Selected requests stay in projects until deleted. Collection never authorizes sending."}
           </p>
           {!historyDays && (
@@ -212,14 +213,17 @@ export function Channels({
               </button>
             </div>
           )}
-          {!!data?.connections.some((c) => c.config) && (
+          {!!cards?.some((c) => c.config) && (
             <button onClick={() => run("pauseAll")}>
               Pause all connections
             </button>
           )}
           {(guest || onMail) && <EmailImport append={(guest || onMail)!} />}
           {gmailAvailable && (guest || onMail) && (
-            <GmailPicker append={(guest || onMail)!} />
+            <GmailPicker
+              append={(guest || onMail)!}
+              context={{ guest: !!guest, projects, open: onProject }}
+            />
           )}
           <div className="providerGrid">
             {cards?.map((c) => (
@@ -253,15 +257,7 @@ export function Channels({
               >
                 <div className="row">
                   <h2>
-                    {c.channel === "webhook" ? (
-                      <Webhook />
-                    ) : c.channel === "gmail" ? (
-                      <Mail />
-                    ) : c.channel === "instagram" ? (
-                      <Camera />
-                    ) : (
-                      <MessageCircle />
-                    )}
+                    {c.channel === "webhook" ? <Webhook /> : <Mail />}
                     {c.channel === "gmail" ? (
                       <>
                         Email · <span>Gmail</span>
@@ -333,17 +329,8 @@ export function Channels({
                 <p>
                   {c.channel === "webhook"
                     ? "Receive text from other platforms using a compatible connector. Incoming only."
-                    : c.channel === "gmail"
-                      ? "Google authorization required. Read-only inbox access. Sending permission is separate."
-                      : c.channel === "instagram"
-                        ? "Business or Creator account and Meta messaging approval required. Replies require an open 24-hour window."
-                        : "Requires an assigned WhatsApp Business Cloud API number. Incoming text only. Personal chats stay in WhatsApp."}
+                    : "Google authorization required. Read-only inbox access. Sending permission is separate."}
                 </p>
-                {guest && c.channel === "whatsapp" && (
-                  <button type="button" onClick={() => navigate("Import")}>
-                    Import WhatsApp chat
-                  </button>
-                )}
                 {!c.configured && (
                   <p>
                     Provider setup required. You can paste or upload
@@ -469,6 +456,7 @@ export function Channels({
             requires separate approval.
           </p>
           {data?.connections
+            .filter((c) => Object.hasOwn(names, c.channel))
             .filter(
               (c) =>
                 c.config &&
@@ -592,7 +580,7 @@ export function Channels({
           {!data && busy === false && !error && (
             <p role="status">Loading inbox…</p>
           )}
-          {!!data && !data.messages.length && (
+          {!!data && !messages.length && (
             <p>No messages yet. Connect an account or import a chat.</p>
           )}
           <div className="mailGrid">

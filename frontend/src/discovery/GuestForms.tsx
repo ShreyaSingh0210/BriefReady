@@ -9,6 +9,7 @@ type Item = {
   client: string;
   expires: number;
   token: string;
+  accepted?: boolean;
   reply?: Conversation;
   preview?: Form;
 };
@@ -113,6 +114,17 @@ export default function GuestForms() {
                   <pre style={{ whiteSpace: "pre-wrap" }}>
                     {describe(item.reply)}
                   </pre>
+                  {item.accepted ? (
+                    <p>Responses approved</p>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => act("accept", item.id)}
+                    >
+                      Approve responses
+                    </button>
+                  )}
                   <CopyButton
                     label="Copy response"
                     text={describe(item.reply)}
@@ -166,15 +178,6 @@ export default function GuestForms() {
                       }
                     >
                       Open email draft
-                    </a>
-                    <a
-                      href={
-                        "https://wa.me/?text=" + encodeURIComponent(message)
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Share via WhatsApp
                     </a>
                   </div>
                 </>

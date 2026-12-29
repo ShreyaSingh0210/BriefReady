@@ -88,9 +88,12 @@ def detect(text, known=False):
     )
 
 
-async def semantic(text, known=False):
+async def semantic(text, known=False, *, confirm_new=False):
     base = detect(text, known)
-    if base.classification != "UNCERTAIN" or base.confidence == 0:
+    if base.confidence == 0 or (
+        base.classification != "UNCERTAIN"
+        and not (confirm_new and base.classification == "NEW_PROJECT_REQUEST")
+    ):
         return base
     clean = re.sub(r"\S+@\S+|https?://\S+|\+?\d[\d ()-]{7,}\d", "[removed]", text)[
         :3000

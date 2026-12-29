@@ -55,8 +55,7 @@ export default function GuestPlugins() {
         <div className="panel">
           <h2>Import a conversation</h2>
           <p>
-            Paste text into Client request or choose a Gmail, WhatsApp,
-            Instagram or other chat export.
+            Paste text into Client request or choose a downloaded email or chat export.
           </p>
           <ChatUpload append={add} />
         </div>
@@ -66,7 +65,6 @@ export default function GuestPlugins() {
             <p>
               Guest access is temporary and shared by tabs in this browser.
               Connecting redirects to the provider and may clear unsaved text.
-              Use chat uploads for personal WhatsApp.
             </p>
             <button
               onClick={async () => {

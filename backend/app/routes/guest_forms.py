@@ -10,7 +10,7 @@ from app.database import engine, production
 from app.database import guest_forms as forms
 from app.design import design_mode
 from app.discovery import classify, questionnaire
-from app.intake import project_concepts
+from app.intake import project_concepts, semantic
 from app.routes.private import digest, fail, guard, now, read, seal, throttle, uid
 
 router = APIRouter(prefix="/api/private", dependencies=[Depends(guard)])
@@ -18,8 +18,27 @@ cookie = "__Host-br-forms" if production else "br_forms"
 ttl = 86400
 
 
+class IntakeCheck(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+    consent: Literal[True]
+
+
+@router.post("/intake-check")
+async def check_request(b: IntakeCheck, request: Request):
+    from starlette.concurrency import run_in_threadpool
+
+    await run_in_threadpool(throttle, "mail-intent:" + request.client.host, 30)
+    verdict = await semantic(b.text, confirm_new=True)
+    return {
+        "new": verdict.classification == "NEW_PROJECT_REQUEST"
+        and verdict.confidence >= 0.9,
+        "classification": verdict.classification,
+        "confidence": verdict.confidence,
+    }
+
+
 class Owner(BaseModel):
-    action: Literal["list", "preview", "approve", "release", "delete"]
+    action: Literal["list", "preview", "approve", "release", "delete", "accept"]
     id: str = Field("", max_length=80)
     source: str = Field("", max_length=5000)
     client: str = Field("", max_length=80)
@@ -71,6 +90,7 @@ def owner(b: Owner, request: Request, response: Response):
         fail()
     secret = secret or uid()
     browser = digest(secret)
+    created = None
     c = forms.c
     with engine().begin() as db:
         db.execute(delete(forms).where(c.expires <= now()))
@@ -78,9 +98,10 @@ def owner(b: Owner, request: Request, response: Response):
         if b.action == "approve":
             if len(db.execute(select(c.id).where(owned).limit(10)).all()) >= 10:
                 fail("Delete an older guest form first. Limit 10.", 409)
+            created = uid()
             db.execute(
                 insert(forms).values(
-                    id=uid(),
+                    id=created,
                     browser=browser,
                     expires=now() + ttl,
                     body=seal({"form": draft(b)}),
@@ -94,9 +115,20 @@ def owner(b: Owner, request: Request, response: Response):
                 secure=production,
                 samesite="lax",
             )
-        elif b.action in ("release", "delete"):
+        elif b.action in ("release", "delete", "accept"):
             where = owned & (c.id == b.id)
-            if b.action == "delete":
+            if b.action == "accept":
+                record = db.execute(
+                    select(forms).where(where).with_for_update()
+                ).first()
+                if not record or not record.reply:
+                    fail()
+                db.execute(
+                    update(forms)
+                    .where(where)
+                    .values(body=seal({**read(record.body), "accepted": True}))
+                )
+            elif b.action == "delete":
                 if not db.execute(delete(forms).where(where)).rowcount:
                     fail()
             else:
@@ -123,11 +155,12 @@ def owner(b: Owner, request: Request, response: Response):
                     "client": data["form"]["client"],
                     "expires": r.expires,
                     "token": "" if r.reply else data.get("token", ""),
+                    "accepted": data.get("accepted", False),
                     "reply": read(r.reply),
                     "preview": None if r.invitation else data["form"],
                 }
             )
-        return {"items": items}
+        return {"items": items, "created": created}
 
 
 class Visitor(BaseModel):

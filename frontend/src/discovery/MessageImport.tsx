@@ -40,8 +40,6 @@ export default function MessageImport({
           <select value={channel} onChange={(e) => setChannel(e.target.value)}>
             {[
               "Gmail",
-              "Instagram",
-              "WhatsApp",
               "Other email",
               "Telegram",
               "Slack",

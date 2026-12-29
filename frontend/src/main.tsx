@@ -5,6 +5,7 @@ import { initializeTheme } from "./components/layout/Navbar";
 import Portal from "./discovery/Portal";
 import "./discovery/hub.css";
 import "./discovery/product.css";
+import "./theme.css";
 initializeTheme();
 const guest = new URLSearchParams(location.hash.slice(1)).get("guest");
 const token = new URLSearchParams(location.hash.slice(1)).get("invite");

@@ -891,7 +891,8 @@ export default function Studio({
                         <>
                           {!v.restriction &&
                             channel !== "manual" &&
-                            channel !== "whatsapp" && (
+                            channel !== "whatsapp" &&
+                            channel !== "instagram" && (
                               <button
                                 className="primary"
                                 onClick={() =>
