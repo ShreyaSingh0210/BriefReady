@@ -40,19 +40,23 @@ export default function GuestForms() {
     wait(true);
     warn("");
     try {
-      const result = await api<Result>("guest-forms", {
-        action,
-        id,
-        ...(action === "preview"
-          ? { client, source }
-          : action === "approve" && draft
-            ? {
-                source: draft.source,
-                client: draft.form.client,
-                labels: draft.form.questions.map((q) => q.label),
-              }
-            : {}),
-      });
+      const result = await api<Result>(
+        action === "preview" ? "generate-questions" : "guest-forms",
+        {
+          action,
+          id,
+          ...(action === "preview"
+            ? { client, source, consent: true }
+            : action === "approve" && draft
+              ? {
+                  source: draft.source,
+                  client: draft.form.client,
+                  generated: !!draft.form.generated,
+                  labels: draft.form.questions.map((q) => q.label),
+                }
+              : {}),
+        },
+      );
       if (action === "preview") edit({ form: result.form, source });
       else {
         list(result.items);
@@ -211,6 +215,10 @@ export default function GuestForms() {
                 onChange={(e) => name(e.target.value)}
               />
             </label>
+            <p>
+              Creating a questionnaire sends the request and business name to
+              Groq or Cloudflare. Remove sensitive information first.
+            </p>
             <button
               className="primary"
               disabled={busy || !client.trim() || !source.trim()}
@@ -222,6 +230,11 @@ export default function GuestForms() {
         ) : (
           <>
             <h3>Review questions for {form.client}</h3>
+            <p>
+              {form.generated
+                ? "AI-generated questions. Review and edit before sharing."
+                : "AI unavailable. These are standard questions. Discard and retry to generate with AI."}
+            </p>
             {form.questions.map((q, i) => (
               <label key={q.id}>
                 Question {i + 1}

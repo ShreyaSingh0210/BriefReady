@@ -142,8 +142,8 @@ export function AutoInbox({
     if (!intent.new || !valid()) return;
     const project = await analyze(text);
     if (!valid()) return;
-    const { form } = await api<{ form: Form }>("guest-forms", {
-      action: "preview",
+    const { form } = await api<{ form: Form }>("generate-questions", {
+      consent: true,
       source: text,
       client: sender.split("@")[0].slice(0, 80),
     });

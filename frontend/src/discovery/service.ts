@@ -71,6 +71,7 @@ export type Account = {
   projects: Item[];
 };
 export type Form = {
+  generated?: boolean;
   designMode?: "website" | "theme";
   concepts?: Concept[];
   sandbox?: boolean;

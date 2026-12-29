@@ -64,6 +64,7 @@ export function AutoDraft({ row, guest, sending, open }: Props) {
             action: "approve",
             source: row.text,
             client: form.client,
+            generated: !!form.generated,
             labels: form.questions.map((q) => q.label),
           });
           if (!result.created) throw Error("Could not verify the saved form.");
@@ -157,6 +158,11 @@ export function AutoDraft({ row, guest, sending, open }: Props) {
     <article>
       <h3>{row.test ? "Test request" : title}</h3>
       <p>From {recipient}</p>
+      <p>
+        {form.generated
+          ? "AI-generated questions. Review before approving."
+          : "AI question generation unavailable. Review the standard questions before approving."}
+      </p>
       <details open>
         <summary>Requirements and open questions</summary>
         <pre style={{ whiteSpace: "pre-wrap" }}>{summary}</pre>

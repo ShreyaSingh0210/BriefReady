@@ -35,11 +35,8 @@ test("guest shares a one-use form with an independent mobile client", async ({
         (await page.getByText("Open email draft").getAttribute("href"))!,
       ).searchParams.get("body"),
     ).toContain(url);
-    expect(
-      new URL(
-        (await page.getByText("Share via WhatsApp").getAttribute("href"))!,
-      ).searchParams.get("text"),
-    ).toContain(url);
+    await expect(page.getByRole("button", { name: "Copy invitation link" })).toBeVisible();
+    await expect(page.getByText("Share via WhatsApp")).toHaveCount(0);
     client.setDefaultTimeout(12000);
     await client.goto(url);
     const open = client.getByRole("button", { name: "Open questionnaire" });

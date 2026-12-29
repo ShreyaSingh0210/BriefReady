@@ -172,6 +172,36 @@ export default function Studio({
     set({ ...v, content: { ...v.content, ...p } });
     mark(true);
   }
+  async function generateQuestions() {
+    if (
+      busy ||
+      refining ||
+      !confirm(
+        "Replace the draft questions using AI? The request, client name and industry will go to Groq or Cloudflare. You can undo this change.",
+      )
+    )
+      return;
+    wait(true);
+    warn("");
+    try {
+      const { form } = await api<{ form: Form }>("generate-questions", {
+        consent: true,
+        source: item.text,
+        client: item.client.slice(0, 80),
+        industry: item.industry.slice(0, 80),
+      });
+      if (!form.generated)
+        throw Error(
+          "AI could not generate questions. Your current draft is unchanged.",
+        );
+      edit({ questions: form.questions });
+      show(false);
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      wait(false);
+    }
+  }
   async function refine(ids: string[], concept = false) {
     const refinement = prompt(
       "Optional refinement. Continue only with consent to send the filtered request and selected content to the configured AI providers.",
@@ -443,6 +473,15 @@ export default function Studio({
             >
               Redo
             </button>
+            {v.live && tab === "invite" && (
+              <button
+                type="button"
+                disabled={busy || !!refining}
+                onClick={generateQuestions}
+              >
+                Generate questions with AI
+              </button>
+            )}
             <button disabled={busy} onClick={() => show(!preview)}>
               {preview ? "Back to editor" : "Preview form"}
             </button>
