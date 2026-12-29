@@ -33,7 +33,7 @@ function google() {
 import { plain, type Part } from "./gmailText";
 import { AutoInbox, type AccountContext } from "./AutoInbox";
 import { sendScope, type Session } from "./gmailAutomation";
-type Row = { id: string; label: string };
+type Row = { id: string; label: string; headers: NonNullable<Part["headers"]> };
 export function GmailPicker({
   append,
   context,
@@ -262,6 +262,7 @@ export function GmailPicker({
               )?.value;
             return {
               id,
+              headers: (msg.payload as Part).headers || [],
               label:
                 (header("subject") || "(No subject)") +
                 " · " +
@@ -298,13 +299,18 @@ export function GmailPicker({
   return (
     <section className="panel gmailPicker">
       <h2>
-        <Mail /> Connect a Gmail inbox
+        <Mail /> Gmail AI Agent
       </h2>
+      <p>
+        Connect your own Gmail. Choose one email to analyse or opt in to
+        checking new mail. The agent identifies project requests, extracts
+        requirements and prepares a questionnaire for your approval.
+      </p>
       {!connected ? (
         <>
           <p>
             Google has not verified BriefReady. If Google shows a warning,
-            choose Back to safety and use Import an email above.
+            choose Back to safety if unsure. You can still paste a request.
           </p>
           <p>
             BriefReady requests read-only access to your mailbox. Search results
@@ -347,13 +353,11 @@ export function GmailPicker({
           >
             Disconnect Gmail
           </button>
-          {context && (
-            <AutoInbox
-              {...context}
-              session={session.current}
-              enableSend={enableSend}
-            />
-          )}
+          <p>
+            Try one email with read-only access. Search, select one request,
+            then review and remove private details. You can also send yourself a
+            test email below.
+          </p>
           <label>
             Search Gmail
             <input
@@ -419,6 +423,23 @@ export function GmailPicker({
                 Use reviewed text
               </button>
             </>
+          )}
+          {context && (
+            <AutoInbox
+              {...context}
+              session={session.current}
+              enableSend={enableSend}
+              selected={
+                chosen.length === 1 && text.trim()
+                  ? {
+                      id: chosen[0],
+                      text: text.trim(),
+                      headers:
+                        rows.find((r) => r.id === chosen[0])?.headers || [],
+                    }
+                  : undefined
+              }
+            />
           )}
         </>
       )}

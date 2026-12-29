@@ -218,13 +218,13 @@ export function Channels({
               Pause all connections
             </button>
           )}
-          {(guest || onMail) && <EmailImport append={(guest || onMail)!} />}
           {gmailAvailable && (guest || onMail) && (
             <GmailPicker
               append={(guest || onMail)!}
               context={{ guest: !!guest, projects, open: onProject }}
             />
           )}
+          {(guest || onMail) && <EmailImport append={(guest || onMail)!} />}
           <div className="providerGrid">
             {cards?.map((c) => (
               <form

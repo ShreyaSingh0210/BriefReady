@@ -1,13 +1,12 @@
 import { useState } from "react";
-import { Plus, ImagePlus } from "lucide-react";
+import { GmailPicker, gmailAvailable } from "./GmailPicker";
+import { Plus, ImagePlus, Mail } from "lucide-react";
 import { Channels } from "./Channels";
 import { ChatUpload, joinChat } from "./ChatUpload";
 import { api } from "./service";
 import { useProject } from "../store/projectStore";
 export default function GuestPlugins() {
-  const [page, go] = useState(
-    location.hash === "#guest-inbox" ? "Select" : "",
-  );
+  const [page, go] = useState(location.hash === "#guest-inbox" ? "Select" : "");
   const [filter, pick] = useState("All");
   const [notice, say] = useState("");
   const [error, warn] = useState("");
@@ -41,6 +40,16 @@ export default function GuestPlugins() {
       aria-label="Guest communication plugins"
     >
       <div className="actions">
+        {gmailAvailable && (
+          <button
+            type="button"
+            aria-expanded={page === "Agent"}
+            disabled={!!busy}
+            onClick={() => navigate(page === "Agent" ? "" : "Agent")}
+          >
+            <Mail /> Gmail AI Agent
+          </button>
+        )}
         <button disabled={!!busy} onClick={() => navigate("Integrations")}>
           <Plus />
           Add plugin
@@ -51,11 +60,23 @@ export default function GuestPlugins() {
         </button>
         {page && <button onClick={() => navigate("")}>Close plugins</button>}
       </div>
-      {page === "Import" ? (
+      {!page && gmailAvailable && (
+        <p>
+          Connect Gmail to turn a client email into requirements and a
+          questionnaire, or enter a request below.
+        </p>
+      )}
+      {page === "Agent" ? (
+        <GmailPicker
+          append={add}
+          context={{ guest: true, projects: [], open: async () => {} }}
+        />
+      ) : page === "Import" ? (
         <div className="panel">
           <h2>Import a conversation</h2>
           <p>
-            Paste text into Client request or choose a downloaded email or chat export.
+            Paste text into Client request or choose a downloaded email or chat
+            export.
           </p>
           <ChatUpload append={add} />
         </div>

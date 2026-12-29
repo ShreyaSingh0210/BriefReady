@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-for (const mode of ["self", "guest", "workspace"]) {
+for (const mode of ["self", "guest", "workspace", "selected"]) {
   test("Gmail automation " + mode, async ({ page, browser }) => {
     test.skip(
       !process.env.VITE_GOOGLE_CLIENT_ID,
@@ -10,6 +10,7 @@ for (const mode of ["self", "guest", "workspace"]) {
       await page.addInitScript(() =>
         sessionStorage.setItem("briefready.workspace", "Judge"),
       );
+    const classified: string[] = [];
     const sends: string[] = [];
     let history = 0,
       ai = 0;
@@ -21,16 +22,19 @@ for (const mode of ["self", "guest", "workspace"]) {
         body: 'window.google={accounts:{oauth2:{initTokenClient(o){return {requestAccessToken(){o.callback({scope:o.scope,access_token:"test",expires_in:300})}}}}}}',
       }),
     );
-    await page.route("**/api/private/intake-check", (r) =>
-      r.fulfill({
+    await page.route("**/api/private/intake-check", (r) => {
+      classified.push(r.request().postDataJSON().text);
+      return r.fulfill({
         json: { new: !r.request().postDataJSON().text.includes("family") },
-      }),
-    );
+      });
+    });
     page.on("request", (r) => {
       if (r.url().endsWith("/api/analyze")) ai++;
     });
     await page.route("https://gmail.googleapis.com/**", async (r) => {
       const path = new URL(r.request().url()).pathname.split("/").pop();
+      if (path === "messages")
+        return r.fulfill({ json: { messages: [{ id: "job" }] } });
       if (path === "profile")
         return r.fulfill({ json: { emailAddress: inbox, historyId: "500" } });
       if (path === "send") {
@@ -76,7 +80,9 @@ for (const mode of ["self", "guest", "workspace"]) {
               data: Buffer.from(
                 path === "personal"
                   ? "Family plans for a family gathering"
-                  : sample,
+                  : mode === "selected"
+                    ? sample + " Private note"
+                    : sample,
               ).toString("base64url"),
             },
           },
@@ -98,13 +104,29 @@ for (const mode of ["self", "guest", "workspace"]) {
       await page.getByLabel("Save conversation history").selectOption("7");
       await click("Create Workspace");
     }
-    await click("Add plugin");
+    await click(mode === "selected" ? "Gmail AI Agent" : "Add plugin");
     await click("Connect Gmail");
     await click("Choose Google account");
     expect(history).toBe(0);
     expect(sends.length).toBe(0);
     page.on("dialog", (d) => d.accept());
-    if (mode === "self") {
+    if (mode === "selected") {
+      await click("Search messages");
+      await page.getByRole("checkbox", { name: /Design enquiry/ }).check();
+      await click("Review selected emails");
+      const reviewed = page.getByLabel(/Review and remove/);
+      await expect(reviewed).toHaveValue(/e-commerce/);
+      await expect(reviewed).toHaveValue(/Private note$/);
+      const edited = (await reviewed.inputValue()).replace(" Private note", "");
+      await reviewed.fill(edited);
+      expect(classified).toEqual([]);
+      await click("Run AI on reviewed email");
+      await expect(
+        page.getByText(/New project request detected/),
+      ).toBeVisible();
+      expect(classified).toEqual([edited]);
+      expect(history).toBe(0);
+    } else if (mode === "self") {
       await click("Send test email to myself");
       expect(sends.length).toBe(0);
       await click("Cancel test");

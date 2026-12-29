@@ -43,8 +43,8 @@ export default function HomePage({
               <BriefIllustration />
             </div>
           )}
-          <RequestInput />
           {!embedded && <GuestPlugins/>}
+          <RequestInput />
         </>
       ) : (
         <>

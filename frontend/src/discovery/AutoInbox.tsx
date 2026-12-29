@@ -32,10 +32,16 @@ export type AccountContext = {
 type Props = AccountContext & {
   session: Session;
   enableSend: () => Promise<Session>;
+  selected?: {
+    id: string;
+    text: string;
+    headers: NonNullable<Part["headers"]>;
+  };
 };
 export function AutoInbox({
   session,
   enableSend,
+  selected,
   guest,
   projects,
   open,
@@ -113,6 +119,16 @@ export function AutoInbox({
       )
         return;
     }
+    return classify(id, sender, subject, text, valid, !!testAddress);
+  }
+  async function classify(
+    id: string,
+    sender: string,
+    subject: string,
+    text: string,
+    valid: () => boolean,
+    test: boolean,
+  ) {
     const intent = await api<{ new: boolean }>("intake-check", {
       text,
       consent: true,
@@ -129,18 +145,52 @@ export function AutoInbox({
     set((rows) =>
       rows.some((row) => row.id === id)
         ? rows
-        : [
-            { id, sender, subject, text, form, project, test: !!testAddress },
-            ...rows,
-          ],
+        : [{ id, sender, subject, text, form, project, test }, ...rows],
     );
     return true;
+  }
+  async function reviewSelected() {
+    if (!selected || working || selected.text.length > 5000) return;
+    const { id, headers, text } = selected;
+    wait(true);
+    warn("");
+    report("Checking the reviewed email for a new project request…");
+    try {
+      const sender = eligible(headers, text);
+      if (!sender)
+        throw Error(
+          "This looks like a reply, mailing list or automated email. Use reviewed text for manual analysis.",
+        );
+      const subject =
+        headers.find((h) => h.name.toLowerCase() === "subject")?.value ||
+        "Project request";
+      const found = await classify(
+        id,
+        sender,
+        subject,
+        text,
+        () => !session.controller.signal.aborted,
+        false,
+      );
+      report(
+        found
+          ? "New project request detected. Review the requirements and questionnaire below."
+          : "No clear new project request detected. You can still use the reviewed text for manual analysis.",
+      );
+    } catch (e) {
+      report("");
+      warn((e as Error).message);
+    } finally {
+      wait(false);
+    }
   }
   async function poll() {
     if (!cursor.current || checking.current) return;
     checking.current = true;
     const run = generation.current;
-    let failures = 0;
+    let failures = 0,
+      checked = 0,
+      detected = 0;
     try {
       let token: string | undefined;
       do {
@@ -157,7 +207,8 @@ export function AutoInbox({
             if (run !== generation.current) return;
             if (seen.current.has(message.id)) continue;
             try {
-              await inspect(message.id, run);
+              checked++;
+              if (await inspect(message.id, run)) detected++;
             } catch {
               failures++;
             }
@@ -168,7 +219,15 @@ export function AutoInbox({
         token = batch.nextPageToken;
         if (!token) cursor.current = batch.historyId;
       } while (token);
-      report("Checked Gmail at " + new Date().toLocaleTimeString() + ".");
+      report(
+        "Checked Gmail at " +
+          new Date().toLocaleTimeString() +
+          ". New messages: " +
+          checked +
+          ". Project requests: " +
+          detected +
+          ".",
+      );
       if (failures)
         warn(
           failures +
@@ -237,7 +296,26 @@ export function AutoInbox({
   }
   return (
     <section className="panel">
-      <h3>Automatic Gmail intake</h3>
+      {selected && !requests.some((r) => r.id === selected.id) && (
+        <div>
+          <p>
+            Only the reviewed text goes to Groq or Cloudflare for analysis. This
+            will not send email or start inbox monitoring.
+          </p>
+          <button
+            type="button"
+            disabled={working || selected.text.length > 5000}
+            onClick={reviewSelected}
+          >
+            Run AI on reviewed email
+          </button>
+        </div>
+      )}
+      <h3>
+        {running
+          ? "Gmail AI Agent is watching new mail"
+          : "Automatic Gmail intake"}
+      </h3>
       <p>
         Optional. Checks new inbox mail every 30 seconds while this panel is
         open. Plain text only, up to 5,000 characters. Skips attachments,
@@ -303,7 +381,7 @@ export function AutoInbox({
         <p>{testSubject}</p>
         <p>{testText}</p>
       </details>
-      {working && (
+      {working && !status && (
         <p role="status">Connecting to Gmail or analysing your request…</p>
       )}
       {status && <p role="status">{status}</p>}

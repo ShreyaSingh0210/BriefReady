@@ -157,7 +157,7 @@ export function AutoDraft({ row, guest, sending, open }: Props) {
     <article>
       <h3>{row.test ? "Test request" : title}</h3>
       <p>From {recipient}</p>
-      <details>
+      <details open>
         <summary>Requirements and open questions</summary>
         <pre style={{ whiteSpace: "pre-wrap" }}>{summary}</pre>
         {row.project.questions.map((q) => (
