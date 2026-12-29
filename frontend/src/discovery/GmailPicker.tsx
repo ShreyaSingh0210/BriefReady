@@ -167,44 +167,9 @@ export function GmailPicker({
     }
   }
   function enableSend(): Promise<Session> {
-    const current = session.current;
-    return new Promise((resolve, reject) => {
-      const oauth = google();
-      const denied = () =>
-        reject(
-          Error("Sending access was not granted. No invitation was sent."),
-        );
-      if (!oauth || ended() || !current.token || current.until <= Date.now())
-        return denied();
-      oauth
-        .initTokenClient({
-          client_id: clientId,
-          scope: scope + " " + sendScope,
-          prompt: "select_account",
-          include_granted_scopes: false,
-          error_callback: denied,
-          callback: (g) => {
-            if (
-              ended() ||
-              current.controller.signal.aborted ||
-              !g.access_token ||
-              !g.scope?.split(" ").includes(sendScope) ||
-              !g.scope.split(" ").includes(scope) ||
-              !Number(g.expires_in)
-            )
-              return denied();
-            resolve({
-              token: g.access_token,
-              controller: current.controller,
-              until: Math.min(
-                current.until,
-                Date.now() + Number(g.expires_in) * 1000,
-              ),
-            });
-          },
-        })
-        .requestAccessToken();
-    });
+    if (!session.current.token)
+      return Promise.reject(Error("Reconnect Gmail."));
+    return authorizeDelivery(session.current);
   }
   async function load(full: boolean) {
     const current = session.current;
@@ -447,4 +412,55 @@ export function GmailPicker({
       {error && <p role="alert">{error}</p>}
     </section>
   );
+}
+
+export function authorizeDelivery(
+  current: Pick<Session, "controller" | "until">,
+): Promise<Session> {
+  return new Promise((resolve, reject) => {
+    const oauth = google();
+    const denied = () =>
+      reject(Error("Sending access was not granted. No invitation was sent."));
+    if (!oauth || ended() || current.until <= Date.now()) return denied();
+    oauth
+      .initTokenClient({
+        client_id: clientId,
+        scope: scope + " " + sendScope,
+        prompt: "select_account",
+        include_granted_scopes: false,
+        error_callback: denied,
+        callback: (g) => {
+          if (
+            ended() ||
+            current.controller.signal.aborted ||
+            !g.access_token ||
+            !g.scope?.split(" ").includes(sendScope) ||
+            !g.scope.split(" ").includes(scope) ||
+            !Number(g.expires_in)
+          )
+            return denied();
+          resolve({
+            token: g.access_token,
+            controller: current.controller,
+            until: Math.min(
+              current.until,
+              Date.now() + Number(g.expires_in) * 1000,
+            ),
+          });
+        },
+      })
+      .requestAccessToken();
+  });
+}
+export function loadDeliveryGoogle() {
+  if (ended()) throw Error("The Gmail connection window has ended.");
+  if (google()) return;
+  return new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    const fail = () => reject(Error("Google sign-in could not load."));
+    script.onload = () => (google() ? resolve() : fail());
+    script.onerror = fail;
+    document.head.appendChild(script);
+  });
 }
