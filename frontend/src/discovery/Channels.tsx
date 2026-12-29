@@ -1,4 +1,5 @@
 import CopyButton from "../components/brief/CopyButton";
+import DemoNote from "../components/common/DemoNote";
 import { gmailAvailable, GmailPicker } from "./GmailPicker";
 import { useState, useEffect } from "react";
 import { Mail, Webhook } from "lucide-react";
@@ -177,6 +178,7 @@ export function Channels({
   return (
     <section>
       <h1>{provider === "gmail" ? "Gmail Connection" : "Webhook"}</h1>
+      {manage && !guest && provider === "gmail" && <DemoNote gmail />}
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Working…</p>}
       <div className="actions">

@@ -1,3 +1,4 @@
+import DemoNote from "../components/common/DemoNote";
 import { Sunset } from "./BriefReadyIntro";
 import Hub from "../discovery/Hub";
 import { api, load, type Account } from "../discovery/service";
@@ -167,6 +168,7 @@ export default function Entry() {
                   ? "Password reset is for email accounts only."
                   : "Sign in to your private freelancer workspace."}
           </p>
+          {step === "login" && <DemoNote />}
           {workspace ? (
             <label>
               Workspace name

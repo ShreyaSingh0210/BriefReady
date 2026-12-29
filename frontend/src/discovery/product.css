@@ -1176,3 +1176,25 @@ body:has(#root > .clientForm) {
 .guestRequest #counter,.guestRequest #notice,.guestRequest [role=alert]{grid-column:1/-1;}
 .guestRequest:has([role=status]) button[type=submit] {grid-area:auto/1/auto/-1;width:100%;border-radius:12px;}
 .guestPlugins [hidden]{display:none;}
+
+.demoNote {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid rgb(196 167 255 / 42%);
+  border-radius: 12px;
+  background: #302643;
+  color: #f2ebff;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.demoNote strong {
+  display: block;
+  margin-bottom: 2px;
+  color: #ddcaff;
+}
