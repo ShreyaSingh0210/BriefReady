@@ -1,5 +1,4 @@
 import { ChatUpload, joinChat } from "./ChatUpload";
-import MessageImport from "./MessageImport";
 import { Clients, Rail, Download } from "./Library";
 import { Menu, X, Bell, Inbox as Tray, Pencil, Settings } from "lucide-react";
 import { health } from "../services/api";
@@ -44,7 +43,6 @@ export default function Hub({ initial }: { initial: Account }) {
     [expired, end] = useState(false);
   const [mailText, setMailText] = useState("");
   const [inboxFilter, filterInbox] = useState("");
-  const [importing, showImport] = useState(false);
   const [mode, theme] = useState(() => {
     try {
       return localStorage.getItem("briefready.theme") || "night";
@@ -108,7 +106,6 @@ export default function Hub({ initial }: { initial: Account }) {
     showDrawer(false);
     showAlerts(false);
     filterInbox("");
-    showImport(false);
     go(next);
     warn("");
     say("");
@@ -589,16 +586,7 @@ export default function Hub({ initial }: { initial: Account }) {
                     navigate("New");
                   }}
                   historyDays={me.days}
-                  navigate={(target) => {
-                    if (target === "Import") {
-                      showImport(true);
-                      requestAnimationFrame(() =>
-                        document
-                          .getElementById("import-request")
-                          ?.scrollIntoView(),
-                      );
-                    } else navigate(target);
-                  }}
+                  navigate={navigate}
                   openInbox={(channel) => {
                     navigate("Integrations");
                     filterInbox(channel);
@@ -624,55 +612,7 @@ export default function Hub({ initial }: { initial: Account }) {
                       );
                   }}
                 />
-                {importing && (
-                  <div id="import-request">
-                    <button onClick={() => showImport(false)}>
-                      Close import
-                    </button>
-                    <MessageImport
-                      projects={me.projects}
-                      open={open}
-                      busy={busy || !!state.busy}
-                      create={(values) => void run("create", values)}
-                      update={(p, message) => {
-                        if (state.busy || state.reply || state.preview)
-                          return warn("Finish the current review first.");
-                        if (
-                          id &&
-                          id !== p.id &&
-                          !confirm("Switch projects and discard unsaved edits?")
-                        )
-                          return;
-                        const target = p.id === id ? state : p.snapshot;
-                        if (target?.project && !target.draft)
-                          return warn(
-                            "Open the project and generate a draft before reviewing an update.",
-                          );
-                        if (
-                          target?.draft &&
-                          p.id === id &&
-                          state.replyText &&
-                          !confirm("Replace the unsent reply?")
-                        )
-                          return;
-                        open(p);
-                        if (target?.draft)
-                          useProject.setState({
-                            showBrief: true,
-                            replyText: message,
-                          });
-                        else
-                          useProject.setState({
-                            text: (target?.text || p.text) + "\n\n" + message,
-                          });
-                        say(
-                          "Review the update before saving. Your saved project is unchanged.",
-                        );
-                      }}
-                    />
-                  </div>
-                )}
-              </>
+                </>
             ) : page === "New" ? (
               <form
                 className="panel"

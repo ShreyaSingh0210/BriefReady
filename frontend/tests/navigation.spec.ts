@@ -44,9 +44,7 @@ test("four workspace sections retain client projects and message selection", asy
     page.getByRole("combobox", { name: "Filter", exact: true }),
   ).toBeVisible();
   await click("Back to plugins");
-  await click("Paste or upload chat");
-  await expect(page.getByText("Import a client request")).toBeVisible();
-  await click("Close import");
+  await expect(page.getByText("Other communication platforms")).toHaveCount(0);
   for (const [width, height, section] of [
     [390, 844, "Settings"],
     [844, 390, "Overview"],

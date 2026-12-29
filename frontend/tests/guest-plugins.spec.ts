@@ -15,46 +15,48 @@ test("guest uploads and isolated inbox selection never trigger automatic AI", as
     page.getByRole("button", { name: "Open Gmail inbox" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Open Instagram inbox" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Import WhatsApp chat" }),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
-  await click("Import WhatsApp chat");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "WhatsApp.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from("Please create a logo."),
-    });
+    page.getByText(
+      /Incoming webhook|Other communication platforms|Import an email|Open settings/,
+    ),
+  ).toHaveCount(0);
+  await click("Upload chat");
+  await page.locator("input[type=file]").setInputFiles({
+    name: "WhatsApp.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Please create a logo."),
+  });
   await click("Add reviewed text");
   await expect(page.locator("#request")).toHaveValue("Please create a logo.");
   await page.locator("#request").fill("");
   await click("Add plugin");
-  const form = page
-    .locator(".providerGrid form")
-    .filter({ hasText: "Incoming webhook" });
-  await form.locator("input[name=consent]").check();
-  await click("Create incoming webhook");
-  const url = await page.getByLabel("Endpoint", { exact: true }).inputValue();
-  const key = await page.getByLabel(/Private key/).inputValue();
-  if (new URL(url).origin !== new URL(page.url()).origin)
-    throw Error("Local test only");
-  for (const [external, text] of [
-    ["1", "Please build us a website."],
-    ["2", "Unrelated private message"],
-  ]) {
-    const res = await page.request.post(url, {
-      headers: { Authorization: "Bearer " + key },
-      data: { external, sender: "Sample", thread: "one", text },
+  await page.route("**/api/private/guest-channels", async (route) => {
+    if (route.request().postDataJSON().action !== "list")
+      return route.continue();
+    await route.fulfill({
+      json: {
+        connections: [],
+        messages: ["Please build us a website.", "Private note"].map(
+          (text, i) => ({
+            text,
+            id: String(i),
+            sender: "Sample",
+            subject: "Client request",
+            channel: "gmail",
+            thread: "one",
+            received: 100,
+            status: "New",
+            verdict: {
+              classification: "UNCERTAIN",
+              reason: "",
+              quote: "",
+              confidence: 0,
+            },
+          }),
+        ),
+      },
     });
-    expect(res.status()).toBe(200);
-  }
-  await click("Open Incoming webhook inbox");
+  });
+  await click("Open Gmail inbox");
   await page
     .locator("article")
     .filter({ hasText: "build us" })

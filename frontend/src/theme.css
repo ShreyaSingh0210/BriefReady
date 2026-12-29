@@ -4,7 +4,7 @@
   .clientForm {
     font: 400 15px/1.6 var(--body);
     color: var(--ink);
-    background: var(--cream);
+    background: var(--bg);
   }
   body
     :is(
@@ -139,7 +139,7 @@
   body .product .rail button[aria-pressed="true"],
   body .product .projectTabs button[aria-pressed="true"],
   body button[aria-pressed="true"]:not(.primary) {
-    color: var(--navy-900);
+    color: var(--ink);
     background: var(--blush);
     border-color: var(--coral);
   }
@@ -187,20 +187,20 @@
     ),
   body .access input:not([type="checkbox"]) {
     color: var(--ink);
-    border: 1px solid #b9adc2;
+    border: 1px solid var(--control-border);
     border-radius: 12px;
     background: var(--surface);
-    accent-color: var(--purple-500);
+    accent-color: var(--accent);
   }
   body :is(input, textarea)::placeholder {
     color: var(--muted);
     opacity: 1;
   }
   body input {
-    accent-color: var(--purple-500);
+    accent-color: var(--accent);
   }
   body a {
-    color: var(--purple-500);
+    color: var(--accent);
     text-underline-offset: 3px;
   }
   body button,
@@ -215,33 +215,33 @@
   .product .hub button.primary,
   body .hub button.primary {
     color: var(--cream);
-    background: var(--navy-800);
-    border: 1px solid var(--navy-800);
+    background: var(--primary-bg);
+    border: 1px solid var(--primary-bg);
     min-height: 48px;
   }
   body button:not(.primary, .quiet, .skip):enabled:hover {
-    color: var(--purple-700);
-    border-color: var(--purple-500);
+    color: var(--link-hover);
+    border-color: var(--accent);
     background: var(--soft);
   }
   body button.primary:enabled:hover {
-    background: var(--purple-700);
+    background: var(--primary-hover);
     color: var(--cream);
-    border-color: var(--purple-700);
+    border-color: var(--link-hover);
     box-shadow: var(--glow);
   }
   body button:enabled:active {
     transform: translateY(1px);
   }
   body :is(button, a, input, textarea, select, summary):focus-visible {
-    outline: 3px solid var(--purple-500);
+    outline: 3px solid var(--accent);
     outline-offset: 3px;
     box-shadow: 0 0 0 3px var(--surface);
   }
   body button:disabled {
     opacity: 1;
-    color: #655c70;
-    background: #eee9e4;
+    color: var(--disabled-ink);
+    background: var(--disabled-bg);
     border-color: var(--border);
     cursor: not-allowed;
     box-shadow: none;
@@ -253,7 +253,7 @@
     color: var(--good);
   }
   body [role="status"] {
-    color: var(--purple-700);
+    color: var(--link-hover);
     font-weight: 500;
   }
   body [aria-busy="true"] {
@@ -286,7 +286,7 @@
     border-color: var(--border);
   }
   body .draft .columns h3 {
-    color: var(--navy-900);
+    color: var(--ink);
   }
   @media (prefers-reduced-motion: no-preference) {
     body :is(button, input, select, textarea, a, summary) {
@@ -335,7 +335,7 @@
 @media screen {
   body header nav .mode small {
     background: var(--surface);
-    color: var(--navy-900);
+    color: var(--ink);
     border-color: transparent;
   }
   body .request label,

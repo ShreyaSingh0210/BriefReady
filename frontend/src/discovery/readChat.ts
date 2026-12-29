@@ -3,17 +3,33 @@ import workerPath from "tesseract.js/dist/worker.min.js?url";
 import corePath from "tesseract.js-core/tesseract-core-lstm.wasm.js?url";
 import english from "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url";
 
-export async function readChat(files: File[], report: (text: string) => void) {
-  if (!files.length || files.length > 5)
-    throw Error("Choose up to five files at a time.");
-  for (const f of files) {
-    if (
-      !["image/png", "image/jpeg", "image/webp", "text/plain"].includes(f.type)
-    )
-      throw Error("Choose JPEG, PNG, WebP or plain text.");
-    if (f.size > (f.type === "text/plain" ? 100000 : 10000000))
-      throw Error("Use images under 10 MB or text files under 100 KB.");
+export function isText(file: File) {
+  return (
+    file.type === "text/plain" || (!file.type && /\.txt$/i.test(file.name))
+  );
+}
+
+export function validateFiles(files: File[]) {
+  if (files.length > 5) throw Error("Choose up to five files at a time.");
+  for (const file of files) {
+    const image =
+      /^image\/(png|jpe?g|webp)$/i.test(file.type) ||
+      ((!file.type || file.type === "application/octet-stream") &&
+        /\.(png|jpe?g|webp)$/i.test(file.name));
+    if (!image && !isText(file))
+      throw Error(
+        "Unsupported file type. Choose PNG, JPG, JPEG, WebP or plain text.",
+      );
+    if (file.size > (isText(file) ? 100000 : 10000000))
+      throw Error(
+        "File too large. Use images up to 10 MB or text files up to 100 KB.",
+      );
+    if (!file.size) throw Error("The file is empty. Choose another file.");
   }
+}
+
+export async function readChat(files: File[], report: (text: string) => void) {
+  validateFiles(files);
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
   const parts: string[] = [];
   try {
@@ -21,11 +37,15 @@ export async function readChat(files: File[], report: (text: string) => void) {
       report(
         "Reading file " + (i + 1) + " of " + files.length + " on this device…",
       );
-      if (file.type === "text/plain") {
+      if (isText(file)) {
         parts.push((await file.text()).trim());
         continue;
       }
-      const bitmap = await createImageBitmap(file);
+      const bitmap = await createImageBitmap(file).catch(() => {
+        throw Error(
+          "Could not open this image. Check that the file is a valid PNG, JPEG or WebP and try again.",
+        );
+      });
       try {
         if (bitmap.width * bitmap.height > 16000000)
           throw Error("Crop large screenshots into smaller sections first.");
@@ -66,7 +86,12 @@ export async function readChat(files: File[], report: (text: string) => void) {
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        parts.push((await worker.recognize(canvas)).data.text.trim());
+        const text = await worker.recognize(canvas).catch(() => {
+          throw Error(
+            "Could not read the screenshot. Try again or paste the text.",
+          );
+        });
+        parts.push(text.data.text.trim());
       } finally {
         bitmap.close();
       }

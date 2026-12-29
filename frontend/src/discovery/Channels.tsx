@@ -1,8 +1,6 @@
 import { gmailAvailable, GmailPicker } from "./GmailPicker";
-import { EmailImport } from "./EmailImport";
-import CopyButton from "../components/brief/CopyButton";
 import { useState, useEffect } from "react";
-import { Mail, Webhook } from "lucide-react";
+import { Mail } from "lucide-react";
 import { api, type Item } from "./service";
 const labels = [
   "NEW_PROJECT_REQUEST",
@@ -50,7 +48,6 @@ type Connection = {
 };
 const names: Record<string, string> = {
   gmail: "Gmail",
-  webhook: "Incoming webhook",
 };
 const examples = [
   "Hi, I own a cafe called Bean House. I need a website that shows our menu and allows customers to reserve tables. I prefer warm colors.",
@@ -89,7 +86,6 @@ export function Channels({
     [selected, pick] = useState<string[]>([]),
     [filter, choose] = useState(initialFilter),
     [example, change] = useState(examples[0]);
-  const [hookKey, showKey] = useState("");
   const endpoint = guest ? "guest-channels" : "channels";
   const readAction = manage ? "summary" : "list";
   useEffect(() => {
@@ -143,14 +139,11 @@ export function Channels({
     try {
       const project = action === "import" || action === "link";
       const result = await api<{
-        webhookKey?: string;
         url?: string;
         warning?: string;
         id: string;
         text: string;
       }>(project ? "studio" : endpoint, { action, ...values });
-      if (result.webhookKey) showKey(result.webhookKey);
-      if (action === "disconnect" && values.channel === "webhook") showKey("");
       if (result.url) {
         location.assign(result.url);
         return;
@@ -206,11 +199,8 @@ export function Channels({
             <div className="panel">
               <p>
                 To connect a plugin, choose a conversation history period in
-                Settings. You can paste or upload a chat without connecting.
+                Settings. You can also paste or upload a chat in New project.
               </p>
-              <button onClick={() => navigate("Settings")}>
-                Open settings
-              </button>
             </div>
           )}
           {!!cards?.some((c) => c.config) && (
@@ -224,125 +214,66 @@ export function Channels({
               context={{ guest: !!guest, projects, open: onProject }}
             />
           )}
-          {(guest || onMail) && <EmailImport append={(guest || onMail)!} />}
-          <div className="providerGrid">
-            {cards?.map((c) => (
-              <form
-                className="panel"
-                key={c.channel + c.state}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const v = new FormData(e.currentTarget);
-                  const list = (k: string) =>
-                    String(v.get(k) || "")
-                      .split(",")
-                      .map((x) => x.trim())
-                      .filter(Boolean);
-                  void run(
-                    (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
-                      "value",
-                    ) || "connect",
-                    {
-                      channel: c.channel,
-                      consent: v.has("consent"),
-                      sending: v.has("sending"),
-                      interval: Number(v.get("interval") || 300),
-                      label: v.get("label") || "INBOX",
-                      history: Number(v.get("history") || 0),
-                      allow: list("allow"),
-                      block: list("block"),
-                    },
-                  );
-                }}
-              >
-                <div className="row">
-                  <h2>
-                    {c.channel === "webhook" ? <Webhook /> : <Mail />}
-                    {c.channel === "gmail" ? (
-                      <>
-                        Email · <span>Gmail</span>
-                      </>
-                    ) : (
-                      names[c.channel]
-                    )}
-                  </h2>
-                </div>
-                <button type="button" onClick={() => openInbox(c.channel)}>
-                  Open {names[c.channel]} inbox
-                </button>
-                {c.channel === "webhook" && c.identity && (
-                  <>
-                    <label>
-                      Endpoint
-                      <input
-                        readOnly
-                        value={
-                          new URL(
-                            (import.meta.env.VITE_API_URL || "/api").replace(
-                              /\/+$/,
-                              "",
-                            ) +
-                              "/incoming/" +
-                              c.identity,
-                            location.origin,
-                          ).href
-                        }
-                        onFocus={(e) => e.target.select()}
-                      />
-                    </label>
-                    {hookKey && (
-                      <>
-                        <label>
-                          Private key · copy before leaving
-                          <input
-                            type="password"
-                            readOnly
-                            autoComplete="off"
-                            value={hookKey}
-                            onFocus={(e) => e.target.select()}
-                          />
-                        </label>
-                        <CopyButton label="Copy private key" text={hookKey} />
-                        <button type="button" onClick={() => showKey("")}>
-                          Hide key permanently
-                        </button>
-                      </>
-                    )}
-                    <details>
-                      <summary>Setup instructions</summary>
-                      <p>
-                        Use a trusted connector that can POST JSON with a Bearer
-                        token. Set the token to your private key. Include
-                        external (unique message ID), sender, thread and text as
-                        strings. Disconnect and reconnect to replace a lost key.
-                      </p>
-                    </details>
-                  </>
-                )}
-                {c.identity && c.channel !== "webhook" && (
+          {!!cards?.length && (
+            <div className="providerGrid">
+              {cards?.map((c) => (
+                <form
+                  className="panel"
+                  key={c.channel + c.state}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const v = new FormData(e.currentTarget);
+                    const list = (k: string) =>
+                      String(v.get(k) || "")
+                        .split(",")
+                        .map((x) => x.trim())
+                        .filter(Boolean);
+                    void run(
+                      (e.nativeEvent as SubmitEvent).submitter?.getAttribute(
+                        "value",
+                      ) || "connect",
+                      {
+                        channel: c.channel,
+                        consent: v.has("consent"),
+                        sending: v.has("sending"),
+                        interval: Number(v.get("interval") || 300),
+                        label: v.get("label") || "INBOX",
+                        history: Number(v.get("history") || 0),
+                        allow: list("allow"),
+                        block: list("block"),
+                      },
+                    );
+                  }}
+                >
+                  <div className="row">
+                    <h2>
+                      <Mail /> Email &middot; <span>Gmail</span>
+                    </h2>
+                  </div>
+                  <button type="button" onClick={() => openInbox(c.channel)}>
+                    Open {names[c.channel]} inbox
+                  </button>
+                  {c.identity && (
+                    <p>
+                      {c.identity} ·{" "}
+                      {c.canSend ? "Approved replies enabled" : "Incoming only"}
+                    </p>
+                  )}
+                  <strong>{c.state}</strong>
                   <p>
-                    {c.identity} ·{" "}
-                    {c.canSend ? "Approved replies enabled" : "Incoming only"}
+                    Google authorization required. Read-only inbox access.
+                    Sending permission is separate.
                   </p>
-                )}
-                <strong>{c.state}</strong>
-                <p>
-                  {c.channel === "webhook"
-                    ? "Receive text from other platforms using a compatible connector. Incoming only."
-                    : "Google authorization required. Read-only inbox access. Sending permission is separate."}
-                </p>
-                {!c.configured && (
-                  <p>
-                    Provider setup required. You can paste or upload
-                    conversations now.
-                  </p>
-                )}
-                {c.last && (
-                  <p>Last check {new Date(c.last * 1000).toLocaleString()}</p>
-                )}
-                {c.configured &&
-                  historyDays > 0 &&
-                  !(c.channel === "webhook" && c.config) && (
+                  {!c.configured && (
+                    <p>
+                      Provider setup required. You can still use the request
+                      form.
+                    </p>
+                  )}
+                  {c.last && (
+                    <p>Last check {new Date(c.last * 1000).toLocaleString()}</p>
+                  )}
+                  {c.configured && historyDays > 0 && (
                     <>
                       {c.channel === "gmail" && (
                         <>
@@ -399,55 +330,42 @@ export function Channels({
                         authorize importing and storing eligible messages.
                       </label>
                       <button value="connect">
-                        {c.channel === "webhook"
-                          ? "Create incoming webhook"
-                          : c.config
-                            ? "Reconnect"
-                            : "Connect"}
+                        {c.config ? "Reconnect" : "Connect"}
                       </button>
                       {!guest && c.config && c.channel === "gmail" && (
                         <button value="configure">Save sync settings</button>
                       )}
                     </>
                   )}
-                {c.config && (
-                  <div className="actions">
-                    {[
-                      c.state === "Paused" ? "resume" : "pause",
-                      ...(c.channel === "webhook" ? [] : ["sync"]),
-                      "disconnect",
-                    ].map((a) => (
-                      <button
-                        type="button"
-                        key={a}
-                        onClick={() => {
-                          if (
-                            a !== "disconnect" ||
-                            confirm(
-                              "Disconnect and remove unselected messages?",
+                  {c.config && (
+                    <div className="actions">
+                      {[
+                        c.state === "Paused" ? "resume" : "pause",
+                        "sync",
+                        "disconnect",
+                      ].map((a) => (
+                        <button
+                          type="button"
+                          key={a}
+                          onClick={() => {
+                            if (
+                              a !== "disconnect" ||
+                              confirm(
+                                "Disconnect and remove unselected messages?",
+                              )
                             )
-                          )
-                            void run(a, { channel: c.channel });
-                        }}
-                      >
-                        {a === "sync" ? "Test and sync" : a}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </form>
-            ))}
-          </div>
-          <div className="panel pluginManual">
-            <h2>Other communication platforms</h2>
-            <p>
-              Import a chat from another email service, Telegram, Slack or any
-              other app using pasted text, a .txt export or screenshots.
-            </p>
-            <button onClick={() => navigate("Import")}>
-              Paste or upload chat
-            </button>
-          </div>
+                              void run(a, { channel: c.channel });
+                          }}
+                        >
+                          {a === "sync" ? "Test and sync" : a}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </form>
+              ))}
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -460,7 +378,6 @@ export function Channels({
             .filter(
               (c) =>
                 c.config &&
-                c.channel !== "webhook" &&
                 c.state !== "Paused" &&
                 (filter === "All" || filter === c.channel),
             )

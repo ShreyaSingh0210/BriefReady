@@ -1,43 +1,82 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 
 export function ChatUpload({ append }: { append: (s: string) => void }) {
   const [pending, progress] = useState("");
   const [error, warn] = useState("");
   const [review, change] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const version = useRef(0);
+  async function select(next: File[]) {
+    const id = ++version.current;
+    setFiles([]);
+    change("");
+    warn("");
+    progress("");
+    if (!next.length) return;
+    progress("Opening local text reader...");
+    try {
+      const { readChat, validateFiles } = await import("./readChat");
+      if (id !== version.current) return;
+      validateFiles(next);
+      setFiles(next);
+      const text = await readChat(next, (message) => {
+        if (id === version.current) progress(message);
+      });
+      if (id === version.current) change(text);
+    } catch (err) {
+      if (id === version.current)
+        warn(
+          err instanceof Error && !(err instanceof TypeError)
+            ? err.message
+            : "Could not load the file or text reader. Retry or paste the text.",
+        );
+    } finally {
+      if (id === version.current) progress("");
+    }
+  }
   return (
-    <div className="chatUpload">
+    <div
+      className="chatUpload"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        if (review || pending) {
+          warn(
+            "Add or discard the current extraction before dropping another file.",
+          );
+          return;
+        }
+        void select(Array.from(e.dataTransfer.files));
+      }}
+    >
       <label>
         <ImagePlus size={17} /> Upload chat screenshots or text
         <input
           type="file"
-          accept="image/png,image/jpeg,image/webp,text/plain"
           multiple
           disabled={!!pending || !!review}
-          onChange={async (e) => {
-            const files = Array.from(e.target.files || []);
+          accept=".png,.jpg,.jpeg,.webp,.txt,image/png,image/jpeg,image/webp,text/plain"
+          onChange={(e) => {
+            const next = Array.from(e.target.files || []);
             e.target.value = "";
-            if (!files.length) return;
-            progress("Opening local text reader…");
-            warn("");
-            try {
-              const { readChat } = await import("./readChat");
-              change(await readChat(files, progress));
-            } catch (err) {
-              warn(
-                err instanceof Error
-                  ? err.message
-                  : "Could not read this file. Paste the conversation instead.",
-              );
-            } finally {
-              progress("");
-            }
+            if (next.length) void select(next);
           }}
         />
       </label>
+      {files.map((file, i) => (
+        <Preview
+          key={i}
+          file={file}
+          remove={() => void select(files.filter((_, j) => i !== j))}
+        />
+      ))}
       <small>
-        English screenshots or .txt files. Images stay on your device. Review
-        the text before adding it.
+        Choose or drop English screenshots (PNG, JPEG, WebP) or .txt files here.
+        Images stay on your device. Review the text before adding it.
       </small>
       {pending && <p role="status">{pending}</p>}
       {error && <p role="alert">{error}</p>}
@@ -58,8 +97,7 @@ export function ChatUpload({ append }: { append: (s: string) => void }) {
               onClick={() => {
                 try {
                   append(review.trim());
-                  change("");
-                  warn("");
+                  void select([]);
                 } catch (e) {
                   warn((e as Error).message);
                 }
@@ -70,8 +108,7 @@ export function ChatUpload({ append }: { append: (s: string) => void }) {
             <button
               type="button"
               onClick={() => {
-                change("");
-                warn("");
+                void select([]);
               }}
             >
               Discard extraction
@@ -89,4 +126,22 @@ export function joinChat(text: string, addition: string) {
       "Keep the combined request under 5,000 characters. Remove unrelated messages first.",
     );
   return result;
+}
+
+function Preview({ file, remove }: { file: File; remove: () => void }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    if (/\.txt$/i.test(file.name) || file.type === "text/plain") return;
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  return (
+    <figure>
+      {url && <img src={url} alt={file.name} />}
+      <button type="button" onClick={remove}>
+        Remove {file.name}
+      </button>
+    </figure>
+  );
 }

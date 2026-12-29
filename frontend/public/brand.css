@@ -67,3 +67,39 @@
 :root[data-theme="day"] {
   --soft: var(--cream);
 }
+
+:root {
+  --control-border: #b9adc2;
+  --disabled-ink: #655c70;
+  --disabled-bg: #eee9e4;
+  --link-hover: var(--purple-700);
+  --primary-bg: var(--navy-800);
+  --primary-hover: var(--purple-700);
+}
+@media screen {
+  :root[data-theme="night"] {
+    color-scheme: dark;
+    --bg: #131122;
+    --surface: #211e35;
+    --ink: #faf6ff;
+    --muted: #c5bdd6;
+    --border: #514965;
+    --control-border: #817592;
+    --soft: #302b47;
+    --blush: #473458;
+    --accent: #d6baff;
+    --electric: var(--accent);
+    --violet: var(--accent);
+    --link-hover: #f2deff;
+    --on-accent: #201531;
+    --primary-bg: #604394;
+    --primary-hover: #7453ac;
+    --paper: var(--surface);
+    --danger: #ffa6af;
+    --good: #8de2b4;
+    --caution: #ffd592;
+    --warning: #452736;
+    --disabled-ink: #b9afcc;
+    --disabled-bg: #39344b;
+  }
+}

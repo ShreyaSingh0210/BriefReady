@@ -653,7 +653,7 @@
   height: auto;
 }
 .previewFrame {
-  background: var(--cream);
+  background: var(--bg);
   border-radius: 16px;
   padding: 14px;
 }
@@ -669,7 +669,7 @@
 }
 
 body:has(#root > .clientForm) {
-  background: var(--cream);
+  background: var(--bg);
 }
 .clientForm > .brand {
   margin: 0 auto 24px;
@@ -1070,4 +1070,25 @@ body:has(#root > .clientForm) {
 }
 .guestPlugins .panel {
   min-width: 0;
+}
+
+.chatUpload {
+  min-width: 0;
+}
+.chatUpload label {
+  flex-wrap: wrap;
+}
+.chatUpload figure {
+  margin: 12px 0;
+}
+.chatUpload figure img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 18rem;
+  object-fit: contain;
+  margin-bottom: 8px;
+  outline: 1px solid var(--line);
+  border-radius: 8px;
 }
