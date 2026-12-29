@@ -81,7 +81,10 @@ for (const mode of ["self", "guest", "workspace", "selected"]) {
                 path === "personal"
                   ? "Family plans for a family gathering"
                   : mode === "selected"
-                    ? sample + " Private note"
+                    ? sample.replace(
+                        "modern e-commerce",
+                        "modern\r\ne-commerce",
+                      ) + " Private note"
                     : sample,
               ).toString("base64url"),
             },
@@ -124,7 +127,8 @@ for (const mode of ["self", "guest", "workspace", "selected"]) {
       await expect(
         page.getByText(/New project request detected/),
       ).toBeVisible();
-      expect(classified).toEqual([edited]);
+      expect(edited).toContain("modern\ne-commerce");
+      expect(classified).toEqual([edited.replace("\n", " ")]);
       expect(history).toBe(0);
     } else if (mode === "self") {
       await click("Send test email to myself");

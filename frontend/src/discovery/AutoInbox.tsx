@@ -125,10 +125,16 @@ export function AutoInbox({
     id: string,
     sender: string,
     subject: string,
-    text: string,
+    reviewed: string,
     valid: () => boolean,
     test: boolean,
   ) {
+    // Gmail wraps plain text mid-sentence. Keep paragraph boundaries and
+    // use the same source for quote verification, analysis and the form.
+    const text = normalizeMessage(reviewed).replace(
+      /([^\n])\n(?=[^\n])/g,
+      "$1 ",
+    );
     const intent = await api<{ new: boolean }>("intake-check", {
       text,
       consent: true,
